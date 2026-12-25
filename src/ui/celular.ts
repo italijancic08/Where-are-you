@@ -69,5 +69,10 @@ export function crearCelular(s: Phaser.Scene) {
     s.time.delayedCall(400, siguiente);
   };
 
-  return { enviar, escribir };
+  // saca las notificaciones de la pantalla
+  const limpiar = () => {
+    pila.splice(0).forEach((c) => s.tweens.add({ targets: c, x: ANCHO, alpha: 0, duration: 350, onComplete: () => c.destroy() }));
+  };
+
+  return { enviar, escribir, limpiar };
 }

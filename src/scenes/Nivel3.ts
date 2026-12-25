@@ -1,162 +1,258 @@
 import Phaser from 'phaser';
-import { ALTO, ANCHO, COLOR } from '../config/juego';
-import { face, sprite } from '../characters/personajes';
+import { ALTO, ANCHO } from '../config/juego';
+import { sprite } from '../characters/personajes';
 import { CARTAS } from '../dialogs/cartas';
+import * as TXT from '../dialogs/nivel3';
 import { cargar, guardar } from '../save/guardado';
-import { notificacion } from '../audio/sonidos';
+import { notificacion, tecla } from '../audio/sonidos';
+import { boton } from '../controls/boton';
+import { letra, panel } from '../ui/tema';
+import { crearInterfaz, Linea, Zona } from '../ui/dialogo';
+import { animarCafe, dibujarCafe, MUNDO } from '../ui/cafe';
 
-const MUNDO = 1920, PISO = 330;
-type Punto = { id: string; x: number; y: number; aviso: string };
-const PUNTOS: Punto[] = [
-  { id: 'barra', x: 250, y: 370, aviso: 'Hablar con el mozo' },
-  { id: 'mesa', x: 620, y: 440, aviso: 'Revisar la mesa' },
-  { id: 'rocola', x: 900, y: 370, aviso: 'Revisar la rocola' },
-  { id: 'palmera', x: 1400, y: 390, aviso: 'Revisar la palmera' },
-  { id: 'cano', x: 1800, y: 420, aviso: 'Hablar' },
+type Cosa = { id: string; r: Zona; accion: string; alcance?: number; agacha?: boolean };
+const COSAS: Cosa[] = [
+  { id: 'mozo', r: [196, 176, 248, 80], accion: 'Hablar con el mozo', alcance: 52 },
+  { id: 'cano', r: [1436, 248, 48, 96], accion: 'Hablar con Cano' },
+  { id: 'mesa3', r: [680, 325, 90, 45], accion: 'Revisar la mesa', agacha: true },
+  { id: 'palmera', r: [1232, 300, 66, 52], accion: 'Revisar la palmera', agacha: true },
+  { id: 'rocola', r: [857, 120, 66, 94], accion: 'Mirar la rocola' },
+  { id: 'pizarra', r: [460, 88, 90, 70], accion: 'Leer la pizarra' },
+  { id: 'corcho', r: [612, 88, 100, 70], accion: 'Ver las fotos' },
+  { id: 'gato', r: [272, 444, 48, 28], accion: 'Acariciar al gato', agacha: true, alcance: 46 },
+  { id: 'mesa1', r: [485, 245, 90, 45], accion: 'Examinar' },
+  { id: 'mesa2', r: [485, 395, 90, 45], accion: 'Examinar' },
+  { id: 'flamenco', r: [936, 180, 36, 78], accion: 'Examinar' },
+  { id: 'catalejo', r: [1390, 176, 52, 52], accion: 'Usar el catalejo' },
+  { id: 'tabla', r: [1452, 372, 62, 96], accion: 'Examinar' },
+  { id: 'sombrilla', r: [1310, 430, 60, 45], accion: 'Sentir la brisa' },
+  { id: 'moto', r: [12, 208, 132, 86], accion: 'Mirar la moto' },
 ];
+// zonas caminables: vereda, puerta, salón, puerta y terraza
+const PISOS: Zona[] = [[80, 200, 60, 282], [126, 318, 70, 66], [180, 156, 794, 330], [950, 314, 82, 70], [1018, 196, 488, 302]];
+// lo que no se puede atravesar (según la posición de los pies)
+const SOLIDOS: Zona[] = [
+  [165, 140, 290, 126], [218, 272, 34, 20], [298, 272, 34, 20], [378, 272, 34, 20],
+  [464, 262, 132, 26], [464, 412, 132, 26], [659, 342, 132, 26], [180, 438, 188, 52],
+  [855, 150, 70, 66], [934, 450, 42, 28], [180, 156, 42, 24], [568, 156, 40, 18], [936, 228, 36, 28],
+  [1085, 290, 50, 24], [1105, 440, 50, 24], [1315, 450, 50, 24], [1230, 318, 70, 36],
+  [1388, 208, 50, 22], [1450, 440, 66, 30], [10, 262, 136, 32], [80, 458, 48, 24], [1444, 328, 32, 24],
+];
+const dentro = (x: number, y: number, [a, b, w, h]: Zona) => x >= a && x <= a + w && y >= b && y <= b + h;
 
 export class Nivel3 extends Phaser.Scene {
   private zoe!: Phaser.GameObjects.Image;
+  private sombra!: Phaser.GameObjects.Ellipse;
+  private cano!: Phaser.GameObjects.Image;
+  private mozo!: Phaser.GameObjects.Image;
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
-  private aviso!: Phaser.GameObjects.Text;
-  private dialogo!: Phaser.GameObjects.Text;
-  private cola: string[] = [];
+  private ui!: ReturnType<typeof crearInterfaz>;
+  private cosa?: Cosa;
+  private hablado = false;
   private foto = false;
-  private retrato!: Phaser.GameObjects.Image;
-  private alCerrar?: () => void;
-  private cerrarFoto?: () => void;
+  private final = false;
+  private ocupado = false;
+  private recoge = 0;
   private dir = 'right';
+  private tocarFoto?: () => void;
 
   constructor() { super('Nivel3'); }
   preload() { this.load.image('pista', 'assets/fotos/pista.png'); }
 
   create() {
-    this.foto = false; this.cola = []; this.alCerrar = undefined; this.cerrarFoto = undefined;
+    this.hablado = this.foto = this.final = this.ocupado = false;
+    this.recoge = 0; this.dir = 'right'; this.cosa = undefined; this.tocarFoto = undefined;
     guardar({ ...cargar(), nivel: 3 });
-    const g = this.add.graphics();
-    const r = (c: number, x: number, y: number, w: number, h: number) => g.fillStyle(c).fillRect(x, y, w, h);
-    // salón
-    r(0x6fb8b8, 0, 0, 1100, PISO); r(0xfff1e6, 0, PISO - 60, 1100, 60); r(0xd9a0a8, 0, PISO, 1100, ALTO - PISO);
-    for (let x = 0; x < 1100; x += 60) for (let y = PISO; y < ALTO; y += 60) if ((x + y - PISO) % 120 === 0) r(0xfff1e6, x, y, 60, 60);
-    r(0x7a4a3c, 130, 250, 250, 100); r(0xff5fa2, 120, 240, 270, 16);            // barra
-    r(0x7a4a3c, 560, 400, 130, 16); r(0x4a2f23, 618, 416, 14, 50);              // mesa
-    r(0x8a2f52, 860, 200, 90, 150); r(0xffe9a0, 872, 214, 66, 50);              // rocola
-    // terraza frente al mar
-    [0x46286e, 0x7a3b85, 0xc2508a, 0xf8a35f].forEach((c, i) => r(c, 1100, i * 55, 820, 55));
-    r(0x1d5f86, 1100, 220, 820, 110); r(0xb98a62, 1100, PISO, 820, ALTO - PISO);
-    for (let x = 1100; x < MUNDO; x += 50) r(0xfff1e6, x, 285, 8, 45);
-    r(0xfff1e6, 1100, 282, 820, 8);
-    r(0x6b3a3c, 1415, 190, 18, 180);                                            // palmera
-    [[-60, 5], [-30, -35], [30, -35], [60, 5]].forEach(([dx, dy]) => g.lineStyle(14, 0x1d4a38).lineBetween(1424, 195, 1424 + dx, 195 + dy));
-    this.add.text(480, 70, 'CAFÉ FLAMINGO', { fontFamily: 'monospace', fontSize: '34px', color: COLOR.rosa }).setOrigin(0.5);
+    // para que al recargar se vuelva al menú y no siempre a este nivel
+    if (location.search) history.replaceState(null, '', location.pathname);
 
-    for (const [anim, n] of [['idle', 2], ['walk', 4]] as const)
+    dibujarCafe(this);
+    animarCafe(this);
+
+    for (const [anim, n] of [['idle', 2], ['walk', 4], ['pick', 4]] as const)
       for (const d of ['down', 'up', 'left', 'right']) for (let i = 0; i < n; i++) this.textura('zoe', d, anim, i);
-    for (let i = 0; i < 2; i++) this.textura('cano', 'down', 'idle', i);
-    const cano = this.add.image(1800, 420, 'cano-idle-down-0').setOrigin(0.5, 0.96).setScale(4.2).setDepth(420);
-    this.time.addEvent({ delay: 600, loop: true, callback: () => cano.setTexture(cano.texture.key.endsWith('0') ? 'cano-idle-down-1' : 'cano-idle-down-0') });
-    this.zoe = this.add.image(60, 440, 'zoe-idle-right-0').setOrigin(0.5, 0.96).setScale(4);
-    this.cameras.main.setBounds(0, 0, MUNDO, ALTO).startFollow(this.zoe, true, 0.12, 1);
+    for (const q of ['cano', 'mozo']) for (const d of ['down', 'left', 'right']) for (let i = 0; i < 2; i++) this.textura(q, d, 'idle', i);
+    const persona = (quien: string, x: number, y: number) => {
+      this.add.ellipse(x, y, 44, 12, 0x241226, 0.3).setDepth(y - 1);
+      return this.add.image(x, y, `${quien}-idle-down-0`).setOrigin(0.5, 0.96).setScale(2.2).setDepth(y);
+    };
+    this.mozo = persona('mozo', 320, 212);
+    this.cano = persona('cano', 1460, 340);
+    this.sombra = this.add.ellipse(115, 372, 44, 12, 0x241226, 0.3);
+    this.zoe = this.add.image(115, 372, 'zoe-idle-right-0').setOrigin(0.5, 0.96).setScale(2.2);
 
-    const fijo = (y: number) => this.add.text(ANCHO / 2, y, '', {
-      fontFamily: 'monospace', fontSize: '18px', color: COLOR.claro, backgroundColor: '#1b1035ee',
-      padding: { x: 20, y: 12 }, align: 'center', wordWrap: { width: 600 },
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(1000).setVisible(false).setInteractive();
-    this.aviso = fijo(40).on('pointerdown', () => this.accion());
-    this.dialogo = fijo(130).on('pointerdown', () => this.accion());
-    for (const q of ['zoe', 'cano'])
-      if (!this.textures.exists(`cara-${q}`)) this.textures.addCanvas(`cara-${q}`, face(q))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.retrato = this.add.image(90, 130, 'cara-zoe').setScale(2).setScrollFactor(0).setDepth(1001).setVisible(false);
+    this.cameras.main.setBounds(0, 0, MUNDO, ALTO).startFollow(this.zoe, true, 0.1, 1);
+    this.cameras.main.fadeIn(700, 27, 16, 53);
+
+    this.ui = crearInterfaz(this);
+    this.ui.objetivo('Preguntá por Valen en el café');
+    this.ui.contarCartas(cargar().cartas.length);
     this.teclas = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,E,ENTER,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
-    this.decir('Zoe: ¿Valen...? No está. Alguien tiene que saber algo.');
+    this.ui.decir(TXT.INTRO);
   }
 
   private textura(quien: string, d: string, anim: string, i: number) {
     const k = `${quien}-${anim}-${d}-${i}`;
     if (!this.textures.exists(k)) this.textures.addCanvas(k, sprite(quien, d, anim, i))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
-  private decir(...lineas: string[]) {
-    this.cola = lineas.slice(1);
-    this.mostrar(lineas[0]);
-  }
-  private mostrar(texto: string) {
-    this.dialogo.setText(texto).setVisible(true);
-    const quien = /^(Zoe|Cano):/.exec(texto)?.[1].toLowerCase();
-    if (quien) this.retrato.setTexture(`cara-${quien}`);
-    this.retrato.setVisible(!!quien);
-  }
+
   private carta(n: number, donde: string) {
     const p = cargar();
-    if (!p.cartas.includes(n)) { p.cartas.push(n); guardar(p); notificacion(); }
-    this.decir(`${donde} (${p.cartas.length}/4 cartas)`, CARTAS[n]);
+    if (p.cartas.includes(n)) { this.ui.decir([['zoe', `Acá estaba esta carta:\n${CARTAS[n]}`]]); return; }
+    p.cartas.push(n);
+    guardar(p);
+    notificacion();
+    this.ui.contarCartas(p.cartas.length);
+    this.ui.decir([['zoe', `${donde}\n${CARTAS[n]}`]]);
   }
-  private cerca() { return PUNTOS.find((p) => Math.abs(this.zoe.x - p.x) < 100 && Math.abs(this.zoe.y - p.y) < 80); }
 
   private accion() {
-    if (this.cerrarFoto) { this.cerrarFoto(); return; }
-    if (this.dialogo.visible) {
-      const sig = this.cola.shift();
-      if (sig) this.mostrar(sig);
-      else { this.dialogo.setVisible(false); this.retrato.setVisible(false); const fin = this.alCerrar; this.alCerrar = undefined; fin?.(); }
-      return;
-    }
-    const p = this.cerca();
-    if (!p) return;
-    if (p.id === 'barra') this.decir('Mozo: ¿Buscás a Valen? Se fue hace un rato.', 'Mozo: Le dejó algo a un amigo suyo, Cano. Rulos, lentes negros... está en la terraza.');
-    else if (p.id === 'mesa') this.carta(3, 'Debajo de la taza había un sobre.');
-    else if (p.id === 'palmera') this.carta(4, 'Atada a la palmera había otra carta.');
-    else if (p.id === 'rocola') this.decir('La rocola marca la canción “Drive”. Qué casualidad...');
-    else if (this.foto) this.decir('Cano: ¡Dale, Zoe! Te está esperando en el Hotel Aurora.');
-    else {
-      this.foto = true;
-      this.alCerrar = () => this.entregar();
-      this.decir('Zoe: ¡Cano! ¿Viste a Valen?', 'Cano: Te estaba esperando. Me dejó esto para vos.');
-    }
+    if (this.tocarFoto) { this.tocarFoto(); return; }
+    if (this.ui.abierto) { this.ui.avanzar(); return; }
+    const c = this.cosa;
+    if (!c || this.ocupado || this.recoge > 0) return;
+    if (c.agacha) {
+      this.recoge = 700;
+      this.ocupado = true;
+      this.time.delayedCall(700, () => { this.ocupado = false; this.usar(c.id); });
+    } else this.usar(c.id);
   }
 
-  // La foto queda en pantalla hasta que se toca algo (con un mínimo para que no se cierre sin querer)
+  private usar(id: string) {
+    if (id === 'mozo') {
+      this.mirar(this.mozo);
+      if (this.foto) this.ui.decir(TXT.MOZO_FIN);
+      else if (this.hablado) this.ui.decir(TXT.MOZO_OTRA);
+      else this.ui.decir(TXT.MOZO, () => { this.hablado = true; if (!this.foto) this.ui.objetivo('Buscá a Cano en la terraza'); });
+    } else if (id === 'cano') {
+      this.mirar(this.cano);
+      if (this.foto) this.ui.decir(TXT.CANO_OTRA);
+      else {
+        const lineas: Linea[] = this.hablado ? TXT.CANO : [...TXT.CANO_SIN_MOZO, ...TXT.CANO];
+        this.ui.decir(lineas, () => this.entregar());
+      }
+    } else if (id === 'mesa3') this.carta(3, 'Debajo del platito había un sobre...');
+    else if (id === 'palmera') this.carta(4, 'Atada a la palmera había otra carta...');
+    else if (id === 'moto') this.salir();
+    else this.ui.decir(TXT.EXAMINAR[id]);
+  }
+
+  // Zoe y el personaje se miran
+  private mirar(otro: Phaser.GameObjects.Image) {
+    const dx = otro.x - this.zoe.x;
+    this.dir = Math.abs(dx) > 40 ? (dx < 0 ? 'left' : 'right') : otro.y < this.zoe.y ? 'up' : 'down';
+    const quien = otro === this.cano ? 'cano' : 'mozo';
+    otro.setData('mira', Math.abs(dx) > 40 ? (dx < 0 ? 'right' : 'left') : 'down').setTexture(`${quien}-idle-${otro.getData('mira')}-0`);
+  }
+
+  // La foto se ve de frente; al tocar se da vuelta y al tocar otra vez se guarda
   private entregar() {
     notificacion();
-    const foto = this.add.image(ANCHO / 2, 260, 'pista').setScrollFactor(0).setDepth(900);
-    foto.setScale(360 / foto.height);
-    const ayuda = this.add.text(ANCHO / 2, 490, 'Tocá para guardar la foto', {
-      fontFamily: 'monospace', fontSize: '18px', color: COLOR.claro, backgroundColor: '#1b1035ee', padding: { x: 14, y: 8 },
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(900).setVisible(false);
-    const desde = this.time.now;
-    const cerrar = () => {
-      if (this.time.now - desde < 1500) return;
-      this.input.off('pointerdown', cerrar);
-      this.cerrarFoto = undefined;
-      foto.destroy(); ayuda.destroy();
-      this.decir('Cano: Valen está en la terraza del Hotel Aurora. “Arriba, donde se ve todo”.', 'Continuará... Nivel 4: Por fin juntos.');
+    this.ocupado = true;
+    const fijo = <T extends Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>(o: T, z = 0) => { o.setScrollFactor(0).setDepth(2200 + z); return o; };
+    const velo = fijo(this.add.rectangle(0, 0, ANCHO, ALTO, 0x120a24, 0.85).setOrigin(0));
+    const imagen = this.add.image(0, -14, 'pista');
+    imagen.setScale(390 / imagen.height);
+    const w = imagen.displayWidth + 28;
+    const marco = this.add.rectangle(0, 0, w, 446, 0xfff1e6);
+    const pie = this.add.text(0, 201, 'Nosotros ♥', { fontFamily: 'cursive', fontSize: '20px', color: '#3a2440', resolution: 2 }).setOrigin(0.5);
+    const carta = fijo(this.add.container(ANCHO / 2, 242, [marco, imagen, pie]), 1);
+    const ayuda = fijo(this.add.text(ANCHO / 2, 505, 'Tocá o apretá E para dar vuelta la foto', letra(16)).setOrigin(0.5), 1);
+    carta.setScale(0.2).setAngle(-12);
+    this.tweens.add({ targets: carta, scale: 1, angle: -2, duration: 450, ease: 'Back.out' });
+
+    let dorso = false, desde = this.time.now;
+    const zona = fijo(this.add.zone(0, 0, ANCHO, ALTO).setOrigin(0).setInteractive({ useHandCursor: true }), 2);
+    const tocar = () => {
+      if (this.time.now - desde < 700) return;
+      desde = this.time.now;
+      if (!dorso) {
+        dorso = true;
+        this.tweens.add({ targets: carta, scaleX: 0, duration: 180, yoyo: true, onYoyo: () => {
+          imagen.setVisible(false); pie.setVisible(false);
+          carta.add(this.add.text(0, 0, TXT.DORSO, { fontFamily: 'cursive', fontSize: '26px', color: '#3a2440', align: 'center', resolution: 2, lineSpacing: 6 }).setOrigin(0.5));
+        } });
+        ayuda.setText('Tocá o apretá E para guardarla');
+        return;
+      }
+      [velo, carta, ayuda, zona].forEach((o) => o.destroy());
+      this.tocarFoto = undefined;
+      this.ocupado = false;
+      this.foto = true;
+      this.ui.objetivo('Volvé a la moto, en la vereda');
+      this.ui.decir(TXT.CANO_FOTO);
     };
-    this.cerrarFoto = cerrar;
-    this.input.on('pointerdown', cerrar);
-    this.time.delayedCall(1500, () => { if (ayuda.active) ayuda.setVisible(true); });
+    zona.on('pointerdown', tocar);
+    this.tocarFoto = tocar;
   }
 
-  update(_: number, dt: number) {
+  private salir() {
+    if (!this.foto) { this.ui.decir([['zoe', 'La moto de Valen. No me voy hasta saber dónde está.']]); return; }
+    const faltan = 4 - cargar().cartas.length;
+    this.ocupado = true;
+    this.final = true;
+    guardar({ ...cargar(), nivel: 4 });
+    notificacion();
+    const piezas: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Text)[] = [
+      this.add.graphics().fillStyle(0x120a24, 0.8).fillRect(0, 0, ANCHO, ALTO),
+      panel(this.add.graphics(), 220, 100, 520, 340),
+      this.add.text(ANCHO / 2, 150, 'Continuará...', letra(34, '#ff8fc8', true)).setOrigin(0.5),
+      this.add.text(ANCHO / 2, 200, 'Nivel 4: Por fin juntos', letra(20)).setOrigin(0.5),
+      this.add.text(ANCHO / 2, 240, faltan ? `Te ${faltan === 1 ? 'falta 1 carta' : `faltan ${faltan} cartas`} de amor` : '¡Juntaste las 4 cartas! 💌', letra(16, '#ffe38a')).setOrigin(0.5),
+    ];
+    const cerrar = () => {
+      piezas.forEach((o) => o.destroy());
+      this.ocupado = this.final = false;
+    };
+    piezas.push(
+      boton(this, 310, 'Seguir en el café', cerrar),
+      boton(this, 376, 'Volver al menú', () => this.scene.start('Menu')),
+    );
+    piezas.forEach((o) => o.setScrollFactor(0).setDepth(2300));
+  }
+
+  update(time: number, dt: number) {
     const t = this.teclas;
-    if ([t.E, t.ENTER, t.SPACE].map((k) => Phaser.Input.Keyboard.JustDown(k)).some(Boolean)) this.accion();
-    const p = this.cerca(), libre = !this.dialogo.visible && !this.cerrarFoto;
-    this.aviso.setText(p ? `${p.aviso} (E)` : '').setVisible(!!p && libre);
+    if ([t.E, t.ENTER, t.SPACE].map((k) => Phaser.Input.Keyboard.JustDown(k)).some(Boolean) && !this.final) this.accion();
+
+    const libre = !this.ui.abierto && !this.ocupado && this.recoge <= 0;
+    const { x, y } = this.zoe;
+    const lejos = ({ r: [a, b, w, h] }: Cosa) => Math.hypot(x - Phaser.Math.Clamp(x, a, a + w), y - Phaser.Math.Clamp(y, b, b + h));
+    const cerca = libre ? COSAS.filter((c) => lejos(c) < (c.alcance ?? 36)).sort((a, b) => lejos(a) - lejos(b))[0] : undefined;
+    if (cerca !== this.cosa) {
+      this.cosa = cerca;
+      const texto = cerca?.id === 'moto' && this.foto ? 'Ir al Hotel Aurora' : cerca?.accion;
+      this.ui.avisar(cerca?.r, texto, () => this.accion());
+    }
+
     let dx = 0, dy = 0;
     if (libre) {
       dx = +(t.D.isDown || t.RIGHT.isDown) - +(t.A.isDown || t.LEFT.isDown);
       dy = +(t.S.isDown || t.DOWN.isDown) - +(t.W.isDown || t.UP.isDown);
-      const m = this.input.activePointer;
+      const p = this.input.activePointer;
       // en el celular: mantené el dedo hacia donde querés ir
-      if (!dx && !dy && m.isDown && m.y > 80 && m.getDuration() > 120) {
-        const vx = m.x + this.cameras.main.scrollX - this.zoe.x, vy = m.y - this.zoe.y;
-        if (Math.abs(vx) > 20) dx = Math.sign(vx);
-        if (Math.abs(vy) > 20) dy = Math.sign(vy);
+      if (!dx && !dy && p.isDown && p.getDuration() > 150) {
+        const vx = p.x + this.cameras.main.scrollX - x, vy = p.y - y;
+        if (Math.abs(vx) > 18) dx = Math.sign(vx);
+        if (Math.abs(vy) > 18) dy = Math.sign(vy);
       }
     }
-    const paso = 0.24 * Math.min(dt, 50);
-    this.zoe.x = Phaser.Math.Clamp(this.zoe.x + dx * paso, 30, MUNDO - 30);
-    this.zoe.y = Phaser.Math.Clamp(this.zoe.y + dy * paso * 0.65, 365, 525);
+    const paso = 0.2 * Math.min(dt, 50) * (dx && dy ? Math.SQRT1_2 : 1);
+    const puede = (px: number, py: number) => PISOS.some((z) => dentro(px, py, z)) && !SOLIDOS.some((z) => dentro(px, py, z));
+    if (dx && puede(x + dx * paso, y)) this.zoe.x += dx * paso;
+    if (dy && puede(this.zoe.x, y + dy * paso)) this.zoe.y += dy * paso;
     if (dx || dy) this.dir = dx ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-    const a = dx || dy ? `walk-${this.dir}-${Math.floor(this.time.now / 140) % 4}` : `idle-${this.dir}-${Math.floor(this.time.now / 600) % 2}`;
-    this.zoe.setTexture(`zoe-${a}`).setDepth(this.zoe.y);
+
+    this.recoge -= dt;
+    let clave = `zoe-idle-${this.dir}-${Math.floor(time / 600) % 2}`;
+    if (this.recoge > 0) clave = `zoe-pick-down-${Math.min(3, Math.floor((700 - this.recoge) / 175))}`;
+    else if (dx || dy) {
+      clave = `zoe-walk-${this.dir}-${Math.floor(time / 140) % 4}`;
+      if (Math.floor(time / 280) !== Math.floor((time - dt) / 280)) tecla();
+    }
+    this.zoe.setTexture(clave).setDepth(this.zoe.y);
+    this.sombra.setPosition(this.zoe.x, this.zoe.y).setDepth(this.zoe.y - 1);
+    for (const [quien, p] of [['mozo', this.mozo], ['cano', this.cano]] as const)
+      p.setTexture(`${quien}-idle-${p.getData('mira') ?? 'down'}-${Math.floor(time / 650) % 2}`);
   }
 }

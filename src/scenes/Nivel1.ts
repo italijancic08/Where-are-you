@@ -4,6 +4,9 @@ import { sprite } from '../characters/personajes';
 import { CARTAS } from '../dialogs/cartas';
 import { cargar, guardar } from '../save/guardado';
 import { notificacion, tecla } from '../audio/sonidos';
+import { MENSAJES, RESPUESTA } from '../dialogs/mensajes';
+import { crearCelular } from '../ui/celular';
+import { dibujarCasa } from '../ui/casa';
 import { letra, panel, retrato, ROSA } from '../ui/tema';
 
 // x, y, ancho y alto de lo que ocupa cada cosa
@@ -23,6 +26,7 @@ const COSAS: Cosa[] = [
 
 export class Nivel1 extends Phaser.Scene {
   private zoe!: Phaser.GameObjects.Image;
+  private sombra!: Phaser.GameObjects.Ellipse;
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
   private marca!: Phaser.GameObjects.Graphics;
   private aviso!: Phaser.GameObjects.Container;
@@ -31,29 +35,38 @@ export class Nivel1 extends Phaser.Scene {
   private meta!: Phaser.GameObjects.Text;
   private cosa?: Cosa;
   private llaves = false;
+  private enElCelular = true;
   private recoge = 0;
   private dir = 'down';
 
   constructor() { super('Nivel1'); }
 
   create() {
-    this.llaves = false; this.recoge = 0; this.cosa = undefined; this.dir = 'down';
-    this.casa();
+    this.llaves = false; this.enElCelular = true; this.recoge = 0; this.cosa = undefined; this.dir = 'down';
+    dibujarCasa(this);
     for (const [anim, n] of [['idle', 2], ['walk', 4], ['pick', 4]] as const)
       for (const d of ['down', 'up', 'left', 'right']) for (let i = 0; i < n; i++) {
         const k = `zoe-${anim}-${d}-${i}`;
         if (!this.textures.exists(k)) this.textures.addCanvas(k, sprite('zoe', d, anim, i))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
       }
-    this.zoe = this.add.image(420, 300, 'zoe-idle-down-0').setOrigin(0.5, 0.96).setScale(2.2).setDepth(5);
-    this.marca = this.add.graphics().setDepth(4);
+    if (!this.textures.exists('zoe-phone-down-0'))
+      this.textures.addCanvas('zoe-phone-down-0', sprite('zoe', 'down', 'phone', 0))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.zoe = this.add.image(420, 300, 'zoe-phone-down-0').setOrigin(0.5, 0.96).setScale(2.2).setDepth(3);
+    this.sombra = this.add.ellipse(420, 300, 44, 12, 0x241226, 0.3).setDepth(2.99);
+    this.marca = this.add.graphics().setDepth(6);
     this.aviso = this.add.container(0, 0).setDepth(20).setVisible(false);
 
     // objetivo
+    const desde = this.children.length;
     panel(this.add.graphics().setDepth(30), 696, 12, 252, 66);
     this.add.circle(720, 34, 12, ROSA).setDepth(31);
     this.add.text(720, 34, '!', letra(17, '#ffffff', true)).setOrigin(0.5).setDepth(31);
     this.add.text(740, 20, 'Objetivo:', letra(16, '#ff8fc8', true)).setDepth(31);
     this.meta = this.add.text(740, 44, 'Encontrá las llaves de la moto', letra(13)).setDepth(31);
+
+    const objetivo = this.children.list.slice(desde) as unknown as Phaser.GameObjects.Components.Visible[];
+    objetivo.forEach((o) => o.setVisible(false));
+    this.cameras.main.fadeIn(600, 18, 10, 36);
 
     // cuadro de diálogo con retrato
     const fondo = panel(this.add.graphics(), 20, 372, 920, 154);
@@ -65,56 +78,36 @@ export class Nivel1 extends Phaser.Scene {
     this.add.zone(20, 372, 920, 154).setOrigin(0).setInteractive().on('pointerdown', () => { if (this.caja.visible) this.caja.setVisible(false); });
 
     this.teclas = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,E,ENTER,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
-    this.decir('¿Dónde estarán las llaves? (Flechas o WASD, o mantené el dedo hacia donde querés ir)');
+    this.caja.setVisible(false);
+    this.mensajes(() => {
+      this.enElCelular = false;
+      objetivo.forEach((o) => o.setVisible(true));
+      this.decir('¿Dónde estarán las llaves? (Flechas o WASD, o mantené el dedo hacia donde querés ir)');
+    });
   }
 
-  private casa() {
-    const g = this.add.graphics();
-    const r = (c: number, x: number, y: number, w: number, h: number, borde = true) => {
-      g.fillStyle(c).fillRect(x, y, w, h);
-      if (borde) g.lineStyle(2, 0x241226).strokeRect(x, y, w, h);
-    };
-    const o = (c: number, x: number, y: number, rx: number) => g.fillStyle(c).fillCircle(x, y, rx);
-    // jardín, vereda y calle
-    r(0x2f4a3c, 0, 0, ANCHO, ALTO, false); r(0x8d7d9c, 838, 0, 40, ALTO, false); r(0x3c3358, 878, 0, 82, ALTO, false);
-    for (let i = 0; i < 70; i++) o(0x3f6348, (i * 37) % 140, (i * 83) % ALTO, 4);
-    for (let y = 20; y < ALTO; y += 60) r(0xd9a05a, 916, y, 5, 28, false);
-    r(0xd8608f, 893, 300, 50, 100); r(0x46286e, 900, 325, 36, 45);
-    for (const [px, py] of [[70, 110], [80, 380]]) {
-      r(0x6b4434, px - 6, py, 12, 90);
-      for (const [dx, dy] of [[-45, 5], [-30, -30], [5, -42], [36, -24], [45, 12]]) g.lineStyle(13, 0x1f5a44).lineBetween(px, py, px + dx, py + dy);
-    }
-    // casa: muros, pared del fondo y piso de madera
-    r(0x2a1830, 150, 26, 660, 478); r(0xd9a7a0, 165, 40, 630, 75); r(0xa9674a, 165, 115, 630, 376);
-    for (let y = 135; y < 491; y += 22) r(0x93563f, 165, y, 630, 2, false);
-    for (const x of [200, 470]) { r(0xfff1e6, x, 48, 80, 52); r(0xc2508a, x + 6, 54, 68, 40, false); r(0x46286e, x + 6, 76, 68, 18, false); }
-    for (let x = 300; x < 460; x += 22) o(0xffe38a, x, 52 + (x % 44 ? 5 : 0), 3);
-    // baño y cocina
-    r(0x2a1830, 600, 40, 195, 200); r(0x8fa0c8, 612, 40, 183, 188);
-    for (let x = 612; x < 795; x += 26) r(0x7889b4, x, 40, 1, 188, false);
-    for (let y = 66; y < 228; y += 26) r(0x7889b4, 612, y, 183, 1, false);
-    r(0xf4f4f8, 730, 60, 55, 110); r(0x8fd6f0, 737, 67, 41, 96); r(0xf4f4f8, 630, 60, 40, 28); o(0xf4f4f8, 650, 180, 18);
-    r(0xc9c2b6, 660, 250, 135, 241, false);
-    // alfombras
-    r(0xb8577e, 330, 225, 190, 90); r(0xd9a066, 260, 345, 165, 110);
-    // cama
-    r(0x7a4a3c, 180, 112, 115, 148); r(0xe2668f, 186, 160, 103, 94); r(0xfff1e6, 186, 120, 103, 40); r(0xffd6e4, 196, 126, 36, 24); r(0xffd6e4, 242, 126, 36, 24);
-    // ropero y escritorio
-    r(0x7a4a3c, 318, 66, 75, 90); r(0x5f382f, 355, 72, 2, 78, false); o(0xe8c36a, 348, 112, 3); o(0xe8c36a, 364, 112, 3);
-    r(0x8f5c40, 430, 105, 120, 50); r(0x22202a, 465, 90, 50, 32); r(0x6fe0e0, 470, 95, 40, 22, false); r(0xd9d6d6, 470, 132, 40, 10);
-    // sofá y mesa
-    r(0x3f4f8a, 180, 330, 62, 130); r(0x566ab0, 200, 345, 40, 49); r(0x566ab0, 200, 396, 40, 49);
-    r(0x7a4a3c, 290, 370, 100, 55); r(0x9a6a48, 290, 366, 100, 45); r(0xfff1e6, 310, 380, 12, 14); r(0x22202a, 345, 385, 28, 9);
-    // heladera, mesada
-    r(0xe4ebef, 740, 265, 55, 85); r(0x9aa6b0, 747, 275, 4, 25, false); r(0x6fb8b8, 740, 360, 55, 120); r(0x3a3742, 748, 372, 38, 36); o(0xfff1e6, 767, 440, 14);
-    // maceta, plantas y puerta
-    for (const [x, y] of [[595, 455], [180, 290], [580, 130]]) {
-      r(0xc0643c, x - 16, y, 32, 24);
-      for (const [dx, dy] of [[-12, -6], [0, -16], [12, -6]]) o(0x3f8a52, x + dx, y + dy, 12);
-    }
-    r(0x6b3a3c, 445, 488, 70, 18); r(0xf4c542, 500, 494, 6, 5, false);
-    // luz cálida
-    for (const [x, y] of [[300, 180], [620, 340], [350, 400]]) for (const rad of [90, 60, 32]) g.fillStyle(0xffc070, 0.05).fillCircle(x, y, rad);
+  // Zoe está quieta mirando el celular mientras llegan los mensajes de Valen
+  private mensajes(listo: () => void) {
+    const { enviar, escribir, limpiar } = crearCelular(this);
+    MENSAJES.forEach((m, i) => {
+      this.time.delayedCall(1200 + i * 2200, () => { enviar(m, 'Valen'); notificacion(); });
+    });
+    this.time.delayedCall(1200 + MENSAJES.length * 2200, () => {
+      const responderTexto = this.add.text(24, 500, 'Enter o clic para responder', {
+        ...letra(18), backgroundColor: '#000000aa', padding: { x: 12, y: 8 },
+      }).setDepth(30);
+      let respondido = false;
+      const responder = () => {
+        if (respondido) return;
+        respondido = true;
+        responderTexto.destroy();
+        escribir(RESPUESTA, 'Zoe', () => {
+          this.time.delayedCall(1800, () => { limpiar(); listo(); });
+        });
+      };
+      this.input.keyboard!.once('keydown-ENTER', responder);
+      this.input.once('pointerup', responder);
+    });
   }
 
   private decir(texto: string) { this.frase.setText(texto); this.caja.setVisible(true); }
@@ -163,7 +156,9 @@ export class Nivel1 extends Phaser.Scene {
 
   update(time: number, dt: number) {
     const t = this.teclas;
-    if ([t.E, t.ENTER, t.SPACE].map((k) => Phaser.Input.Keyboard.JustDown(k)).some(Boolean)) this.accion();
+    const apretada = [t.E, t.ENTER, t.SPACE].map((k) => Phaser.Input.Keyboard.JustDown(k)).some(Boolean);
+    if (this.enElCelular) return;
+    if (apretada) this.accion();
     const libreUI = !this.caja.visible && this.recoge <= 0;
     const { x, y } = this.zoe;
     const lejos = ({ r: [a, b, w, h] }: Cosa) => Math.hypot(x - Phaser.Math.Clamp(x, a, a + w), y - Phaser.Math.Clamp(y, b, b + h));
@@ -195,6 +190,8 @@ export class Nivel1 extends Phaser.Scene {
       clave = `zoe-walk-${this.dir}-${Math.floor(time / 140) % 4}`;
       if (Math.floor(time / 280) !== Math.floor((time - dt) / 280)) tecla();
     }
-    this.zoe.setTexture(clave);
+    // lo que está más abajo tapa a lo que está más arriba (profundidad = altura / 100)
+    this.zoe.setTexture(clave).setDepth(this.zoe.y / 100);
+    this.sombra.setPosition(this.zoe.x, this.zoe.y).setDepth(this.zoe.y / 100 - 0.01);
   }
 }

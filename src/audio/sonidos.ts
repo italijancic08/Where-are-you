@@ -1,5 +1,14 @@
 let ctx: AudioContext | undefined;
-export const audio = { activo: true };
+// "Sonido: no" se recuerda al pasar por el viaje (nivel 2), que es otra página
+const mudo = (): boolean => { try { return sessionStorage.getItem('mudo') === '1'; } catch { return false; } };
+let activo = !mudo();
+export const audio = {
+  get activo() { return activo; },
+  set activo(valor: boolean) {
+    activo = valor;
+    try { sessionStorage.setItem('mudo', valor ? '0' : '1'); } catch { /* sin almacenamiento */ }
+  },
+};
 
 function tonos(frecuencias: number[], paso: number, dura: number, volumen: number, tipo: OscillatorType): void {
   if (!audio.activo) return;

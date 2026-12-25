@@ -4,7 +4,8 @@ const O='#1a0f1e';
 const P={
 zoe:{s:'#c99070',d:'#a8705a',h:'#1d1418',l:'#4a2f33',t:'#ffffff',u:'#d8dbe8',p:'#5b84b8',q:'#3f638f'},
 val:{s:'#d6a184',d:'#b37c63',h:'#231917',l:'#54403a',t:'#26252e',u:'#16151c',p:'#b8b2a4',q:'#938d80'},
-cano:{s:'#d9a88a',d:'#b98266',h:'#1c1412',l:'#4a362e',t:'#f2f0ee',u:'#d9d6d6',p:'#22212a',q:'#15141a'}};
+cano:{s:'#d9a88a',d:'#b98266',h:'#1c1412',l:'#4a362e',t:'#f2f0ee',u:'#d9d6d6',p:'#22212a',q:'#15141a'},
+mozo:{s:'#c4906e',d:'#a06e52',h:'#57505a',l:'#958c96',t:'#f4f1ea',u:'#d9d4c8',p:'#2b2933',q:'#1d1c24'}};
 let glasses=true,c;
 const R=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)};
 const E=(cx,cy,rx,ry,k)=>{for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(1-(y*y)/((ry+.4)*(ry+.4))));R(cx-w,cy+y,w*2,1,k)}};
@@ -14,7 +15,7 @@ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=(p,q)=>p>=0&&q>=0&&p<w&&q<h&&d[
 if(!a(i,j)&&(a(i-1,j)||a(i+1,j)||a(i,j-1)||a(i,j+1)))x.fillRect(i,j,1,1)}return v}
 
 export function sprite(who,dir,anim,f){
-const v=make(32,50),k=P[who],z=who=='zoe',side=dir=='left'||dir=='right',back=dir=='up';
+const v=make(32,50),k=P[who],z=who=='zoe',lentes=z||(glasses&&who!='mozo'),side=dir=='left'||dir=='right',back=dir=='up';
 const run=anim=='run',mv=run||anim=='walk',st=mv?[0,1,0,-1][f%4]:0;
 const crouch=anim=='pick'?[0,3,6,3][f%4]:0;
 const y=1+crouch+(anim=='idle'?f%2:0)+(mv&&!st?-(run?2:1):0),lean=run&&side?-2:0;
@@ -40,14 +41,14 @@ else{const s=st*(run?3:1),len=run?9:11+(crouch?2:0);arm(8,s,len);arm(21,-s,len);
 if(side){const x=lean;E(16+x,12+y,7,8,k.s);R(8+x,13+y,2,2,k.s);
  E(17+x,8+y,8,z?5:6,k.h);R(18+x,9+y,7,z?10:8,k.h);R(9+x,6+y,5,z?4:5,k.h);R(14+x,5+y,7,2,k.l);
  R(11+x,13+y,2,2,O);R(17+x,13+y,2,3,k.d);
- if(z||glasses){const g=z?'#e0b35a':'#111';R(9+x,12+y,5,1,g);R(9+x,15+y,5,1,g);R(9+x,13+y,1,2,g);R(13+x,13+y,5,1,g)}
+ if(lentes){const g=z?'#e0b35a':'#111';R(9+x,12+y,5,1,g);R(9+x,15+y,5,1,g);R(9+x,13+y,1,2,g);R(13+x,13+y,5,1,g)}
  if(!z){R(9+x,17+y,4,1,k.h);R(10+x,19+y,3,1,k.l)}else R(10+x,17+y,3,1,'#a04a55')}
 else{E(16,12+y,8,8,k.s);R(12,19+y,8,1,k.d);
  if(back){E(16,z?11+y:10+y,9,z?9:8,k.h);if(z){hairBack();R(12,6+y,2,24,k.l);R(19,9+y,1,20,k.l)}else{R(11,5+y,9,2,k.l);R(12,17+y,8,2,k.h)}}
  else{if(z){E(16,7+y,9,4,k.h);R(7,8+y,3,22,k.h);R(22,8+y,3,22,k.h);R(10,8+y,3,3,k.h);R(19,8+y,3,3,k.h);R(15,3+y,1,5,k.l);R(8,15+y,1,12,k.l)}
   else{E(16,7+y,10,5,k.h);R(7,8+y,3,6,k.h);R(22,8+y,3,6,k.h);[10,13,16,19].forEach((x,i)=>R(x,11+y,2,i%2?2:1,k.h));R(11,4+y,4,1,k.l);R(17,5+y,4,1,k.l)}
   R(11,13+y,2,2,O);R(19,13+y,2,2,O);
-  if(z||glasses){const g=z?'#e0b35a':'#111';[9,18].forEach(x=>{R(x,12+y,6,1,g);R(x,15+y,6,1,g);R(x,13+y,1,2,g);R(x+5,13+y,1,2,g)});R(15,13+y,3,1,g)}
+  if(lentes){const g=z?'#e0b35a':'#111';[9,18].forEach(x=>{R(x,12+y,6,1,g);R(x,15+y,6,1,g);R(x,13+y,1,2,g);R(x+5,13+y,1,2,g)});R(15,13+y,3,1,g)}
   R(15,16+y,2,1,k.d);
   if(z)R(14,18+y,4,1,'#a04a55');else{R(13,17+y,6,1,'#3d2a24');R(14,18+y,4,1,'#b06a60');R(15,19+y,2,1,k.l)}}}
 // Cano: rulos, lentes negros y remera blanca con estampa roja
@@ -58,6 +59,8 @@ if(!back){R(14,21+y,4,3,k.t);R(13,17+y,6,1,k.s);R(15,19+y,2,1,k.s);R(14,18+y,4,1
 R(11,11+y,4,1,k.h);R(13,12+y,2,1,k.h);R(17,11+y,2,1,k.h);
 if(anim!='phone'){R(15,24+y,2,2,k.t);R(16,27+y,1,6,k.t);R(17,24+y,4,1,'#c43a40');R(18,26+y,3,1,'#c43a40')}}}
 [[10,5],[15,2],[19,6],[22,5],[13,8]].forEach(([i,j])=>R(i+x,j+y,2,1,k.l))}
+if(who=='mozo'&&!back){R(tx,29+y,tw,9,'#8a2f52');R(tx,29+y,tw,1,'#ff5fa2');
+if(!side){R(13,21+y,2,3,'#d8283c');R(17,21+y,2,3,'#d8283c');R(15,22+y,2,1,'#d8283c')}else R(tx,21+y,3,2,'#d8283c')}
 outline(v);
 if(dir=='right'){const m=make(32,50);c.translate(32,0);c.scale(-1,1);c.drawImage(v,0,0);return m}
 return v}
@@ -84,5 +87,6 @@ if(z){R(28,48,8,1,'#8f3b48');R(29,49,6,2,'#c56a74');R(20,40,4,2,'#d8856f');R(40,
 else if(who=='cano'){R(27,48,10,1,'#a85a56');R(28,49,8,2,'#c4736c');}
 else{R(26,46,12,1,'#4a3028');R(25,47,4,1,'#4a3028');R(35,47,4,1,'#4a3028');R(28,49,8,2,'#b56a62');for(let i=0;i<9;i++){R(27+i,53+(i%2),1,1,k.l)}}
 if(who=='cano'){[24,40].forEach(x=>{R(x-8,28,16,2,'#0d0b10');R(x-7,39,14,2,'#0d0b10');R(x-8,30,2,9,'#0d0b10');R(x+6,30,2,9,'#0d0b10')});R(31,31,3,2,'#0d0b10');R(12,31,5,2,'#0d0b10');R(47,31,5,2,'#0d0b10')}
-else if(z||glasses){const g=z?'#d9aa4e':'#15121a';[24,40].forEach(x=>{R(x-7,29,14,1,g);R(x-6,39,12,1,g);R(x-7,30,1,9,g);R(x+6,30,1,9,g)});R(31,32,3,1,g);R(12,32,5,1,g);R(47,32,5,1,g)}
+else if(z||(glasses&&who!='mozo')){const g=z?'#d9aa4e':'#15121a';[24,40].forEach(x=>{R(x-7,29,14,1,g);R(x-6,39,12,1,g);R(x-7,30,1,9,g);R(x+6,30,1,9,g)});R(31,32,3,1,g);R(12,32,5,1,g);R(47,32,5,1,g)}
+if(who=='mozo'){R(22,54,8,7,'#d8283c');R(34,54,8,7,'#d8283c');R(30,56,4,4,'#a81c2c');R(26,45,12,2,k.h);R(24,47,4,2,k.h);R(36,47,4,2,k.h)}
 return outline(v)}
