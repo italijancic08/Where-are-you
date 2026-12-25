@@ -214,7 +214,7 @@ autos.push({d,u,v:contra?-13:11,color:['#6fe0e0','#d8283c','#f4f4f0','#f2a65a'][
 espera=1.3+Math.random()*1.4}
 for(const o of autos){o.d+=o.v*dt;const r=o.d-b.d;if(!b.hit&&r>4&&r<7&&Math.abs(o.u-b.x)<.27){b.v*=.3;b.hit=1.2}}
 autos=autos.filter(o=>o.d>b.d+2);
-if(b.d>=END){b.done=true;b.v=0;msg.textContent='Llegaste al Café Flamingo. Tocá para repetir.'}
+if(b.d>=END){b.done=true;b.v=0;msg.textContent='Llegaste al Café Flamingo. Tocá para entrar.'}
 }
 
 // ───────── GPS ─────────
@@ -353,7 +353,7 @@ const set=v=>{k[el.dataset.k]=v;el.classList.toggle('on',!!v)};
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);set(1)};
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>set(0);
 el.oncontextmenu=e=>e.preventDefault()});
-canvas.onclick=()=>{if(b.done){reset();msg.textContent='Seguí el GPS hasta el Café Flamingo.'}};
+canvas.onclick=()=>{if(b.done)location.href='../index.html?nivel=3'};
 let last=0;
 requestAnimationFrame(function f(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);dibujar();requestAnimationFrame(f)});
 
