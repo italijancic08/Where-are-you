@@ -1,18 +1,22 @@
 let ctx: AudioContext | undefined;
 export const audio = { activo: true };
 
-export function notificacion(): void {
+function tonos(frecuencias: number[], paso: number, dura: number, volumen: number, tipo: OscillatorType): void {
   if (!audio.activo) return;
   ctx ??= new AudioContext();
   void ctx.resume();
-  [880, 1320].forEach((f, i) => {
-    const o = ctx!.createOscillator(), g = ctx!.createGain(), t = ctx!.currentTime + i * 0.09;
-    o.type = 'square';
+  frecuencias.forEach((f, i) => {
+    const o = ctx!.createOscillator(), g = ctx!.createGain(), t = ctx!.currentTime + i * paso;
+    o.type = tipo;
     o.frequency.value = f;
-    g.gain.setValueAtTime(0.06, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    g.gain.setValueAtTime(volumen, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dura);
     o.connect(g).connect(ctx!.destination);
     o.start(t);
-    o.stop(t + 0.15);
+    o.stop(t + dura);
   });
 }
+
+export const notificacion = (): void => tonos([880, 1320], 0.09, 0.15, 0.06, 'square');
+export const tecla = (): void => tonos([1500 + Math.random() * 300], 0, 0.03, 0.025, 'triangle');
+export const enviado = (): void => tonos([520, 780, 1170], 0.05, 0.12, 0.07, 'sine');

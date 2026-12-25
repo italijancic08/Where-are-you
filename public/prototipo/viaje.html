@@ -241,37 +241,40 @@ for(let i=0;i<1500;i++){const s=1400+az()*(END-1250),off=(az()<.5?-1:1)*(18+az()
 const M_PISTA=camino(tramo(-100,END,0));
 const redondo=(x,a,y,w,h,r)=>{x.beginPath();x.roundRect(a,y,w,h,r)};
 function gps(){
-const x=out,X=8,Y=142,Wm=128,Hm=90,p=RUTA[Math.round(b.d)+300],cx=X+Wm/2,cy=Y+Hm*.68;
+const x=out,X=8,Y=170,Wm=88,Hm=62,K=.2,p=RUTA[Math.round(b.d)+300],cx=X+Wm/2,cy=Y+Hm*.68;
 x.save();
-x.shadowColor='#000a';x.shadowBlur=18;redondo(x,X,Y,Wm,Hm,9);x.fillStyle='#33343c';x.fill();x.shadowBlur=0;x.clip();
-x.translate(cx,cy);x.scale(.27,.27);x.rotate(-p.h);const [px,py]=punto(b.d,b.x*7);x.translate(-px,-py);
+x.shadowColor='#000a';x.shadowBlur=18;redondo(x,X,Y,Wm,Hm,7);x.fillStyle='#33343c';x.fill();x.shadowBlur=0;x.clip();
+x.translate(cx,cy);x.scale(K,K);x.rotate(-p.h);const [px,py]=punto(b.d,b.x*7);x.translate(-px,-py);
 x.fillStyle='#3d5a45';M_PARQUE.forEach(q=>x.fill(q));
 x.fillStyle='#4e7356';for(const [a,y] of M_ARBOLES){x.beginPath();x.arc(a,y,5,0,7);x.fill()}
 M_MANZANAS.forEach(([q,plaza])=>{x.fillStyle=plaza?'#47694e':'#484a55';x.fill(q)});
 x.fillStyle='#2f6f9a';M_MAR.forEach(q=>x.fill(q));x.fill(M_RIO);x.strokeStyle='#6aa8c8';x.lineWidth=3;x.stroke(M_RIO);
 x.lineJoin=x.lineCap='round';x.strokeStyle='#8b8e9a';x.lineWidth=7;M_CALLES.forEach(q=>x.stroke(q));
 x.strokeStyle='#14141a';x.lineWidth=27;x.stroke(M_PISTA);x.strokeStyle='#d5d7de';x.lineWidth=21;x.stroke(M_PISTA);
-x.strokeStyle='#c65cff';x.lineWidth=11;x.stroke(M_PISTA);
+// ruta GPS: solo lo que falta recorrer
+if(b.d<END){const ruta=camino([[px,py],...tramo(Math.min(b.d+12,END),END,0)]);
+x.strokeStyle='#4b1478';x.lineWidth=17;x.stroke(ruta);x.strokeStyle='#d27bff';x.lineWidth=12;x.stroke(ruta)}
 x.fillStyle='#fff';for(const o of autos){const [a,y]=punto(o.d,o.u*7);x.beginPath();x.arc(a,y,6,0,7);x.fill()}
 x.restore();
-// destino: si está fuera del mapa, queda en el borde
-x.save();
-const [fx,fy]=punto(END,0),dx=(fx-px)*.27,dy=(fy-py)*.27,co=Math.cos(-p.h),si=Math.sin(-p.h);
-const mx=Math.max(X+9,Math.min(X+Wm-9,cx+dx*co-dy*si)),my=Math.max(Y+23,Math.min(Y+Hm-9,cy+dx*si+dy*co));
-x.fillStyle='#ff5fa2';x.strokeStyle='#fff';x.lineWidth=1.2;x.beginPath();x.arc(mx,my,5.5,0,7);x.fill();x.stroke();
-texto(x,'♥',mx,my+.5,'#fff',7);
-x.translate(cx,cy);x.shadowColor='#000c';x.shadowBlur=8;x.fillStyle='#fff';x.beginPath();x.moveTo(0,-8);x.lineTo(6,6);x.lineTo(0,3);x.lineTo(-6,6);x.closePath();x.fill();
-x.restore();
+// flecha de la moto
+x.save();x.translate(cx,cy);x.scale(.75,.75);x.shadowColor='#000c';x.shadowBlur=8;x.fillStyle='#fff';x.beginPath();x.moveTo(0,-8);x.lineTo(6,6);x.lineTo(0,3);x.lineTo(-6,6);x.closePath();x.fill();x.restore();
 // brújula y distancia
-const nx=X+Wm-11,ny=Y+11;
-x.fillStyle='#000b';x.beginPath();x.arc(nx,ny,7,0,7);x.fill();
+const nx=X+Wm-9,ny=Y+9;
+x.fillStyle='#000b';x.beginPath();x.arc(nx,ny,6,0,7);x.fill();
 texto(x,'N',nx+Math.sin(-p.h)*3,ny-Math.cos(-p.h)*3,'#fff',7);
 const falta=Math.max(0,END-b.d)*2;
-x.fillStyle='#000b';redondo(x,X+4,Y+4,42,12,4);x.fill();
-texto(x,falta>=1000?(falta/1000).toFixed(1).replace('.',',')+' km':Math.round(falta)+' m',X+25,Y+10.5,'#fff',8);
-x.strokeStyle='#f4f4f0cc';x.lineWidth=1.4;redondo(x,X,Y,Wm,Hm,9);x.stroke();
-x.fillStyle='#000b';redondo(x,X,Y-17,Wm,13,4);x.fill();
-texto(x,nombre(b.d),X+Wm/2,Y-10,'#fff',7.5);
+x.fillStyle='#000b';redondo(x,X+3,Y+Hm-13,34,10,3);x.fill();
+texto(x,falta>=1000?(falta/1000).toFixed(1).replace('.',',')+' km':Math.round(falta)+' m',X+20,Y+Hm-8,'#fff',7);
+x.strokeStyle='#f4f4f0cc';x.lineWidth=1.4;redondo(x,X,Y,Wm,Hm,7);x.stroke();
+x.fillStyle='#000b';redondo(x,X,Y-21,Wm,12,4);x.fill();
+texto(x,nombre(b.d),X+Wm/2,Y-15,'#fff',6);
+// destino (se dibuja último, sobre el marco): si está lejos, se apoya justo en el borde
+const [fx,fy]=punto(END,0),dx=(fx-px)*K,dy=(fy-py)*K,co=Math.cos(-p.h),si=Math.sin(-p.h),
+vx=dx*co-dy*si,vy=dx*si+dy*co,
+t=Math.min(1,vx?(vx>0?X+Wm-cx:cx-X)/Math.abs(vx):1,vy?(vy>0?Y+Hm-cy:cy-Y)/Math.abs(vy):1),
+mx=cx+vx*t,my=cy+vy*t;
+x.fillStyle='#ff5fa2';x.strokeStyle='#fff';x.lineWidth=1.2;x.beginPath();x.arc(mx,my,6,0,7);x.fill();x.stroke();
+texto(x,'♥',mx,my+.5,'#fff',8);
 }
 
 // ───────── vista de la calle ─────────

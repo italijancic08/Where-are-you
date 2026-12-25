@@ -9,7 +9,7 @@ export class Intro extends Phaser.Scene {
   constructor() { super('Intro'); }
   create() {
     habitacion(this);
-    const enviar = crearCelular(this);
+    const { enviar, escribir } = crearCelular(this);
     MENSAJES.forEach((m, i) => {
       this.time.delayedCall(1200 + i * 2200, () => { enviar(m, 'Valen'); notificacion(); });
     });
@@ -23,9 +23,9 @@ export class Intro extends Phaser.Scene {
         if (respondido) return;
         respondido = true;
         aviso.destroy();
-        enviar(RESPUESTA, 'Zoe');
-        notificacion();
-        this.time.delayedCall(1500, () => boton(this, 40, 'Volver al menú', () => this.scene.start('Menu')));
+        escribir(RESPUESTA, 'Zoe', () => {
+          this.time.delayedCall(1500, () => boton(this, 40, 'Buscar las llaves', () => this.scene.start('Nivel1')));
+        });
       };
       this.input.keyboard?.once('keydown-ENTER', responder);
       this.input.once('pointerup', responder);
