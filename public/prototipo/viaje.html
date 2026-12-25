@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Where Are You? La Triax de Zoe</title>
+<meta name="claude:search" content="Muestra de un juego en pixel art: una moto de enduro blanca, una piloto con casco negro y rosa, y una prueba de manejo por una ciudad costera al atardecer. Se maneja con teclado o botones táctiles.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#2a1846;color:#fff1e6;font:17px/1.5 'Pixelify Sans',monospace}
+main{max-width:620px;margin:auto;padding:16px}
+h1{color:#ff5fa2;font-size:30px;margin:0}
+h2{font-size:21px;margin:28px 0 8px}
+canvas{display:block;width:100%;image-rendering:pixelated;border:3px solid #ff5fa2;background:#f39a72}
+.v{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.v canvas{height:100%;object-fit:contain}
+.c{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+button{font:700 18px 'Pixelify Sans',monospace;padding:18px 0;background:#46286e;color:#fff1e6;border:3px solid #6fe0e0;touch-action:none;user-select:none;-webkit-user-select:none}
+button.on{background:#6fe0e0;color:#2a1846}
+main{max-width:none;padding:0;height:100vh;background:#000}main>:not(#g):not(#msg){display:none}#g{height:100%;object-fit:contain;border:0;background:#000}#msg{position:fixed;left:12px;bottom:8px;margin:0;padding:4px 10px;background:#000a}
+</style>
+</head>
+<body>
+<main>
+<h1>La Triax de Zoe</h1>
+<div class="v">
+<canvas id="side" width="96" height="72" aria-label="Zoe en la moto, de costado"></canvas>
+<canvas id="back" width="48" height="72" aria-label="Zoe en la moto, de espaldas"></canvas>
+</div>
+<div class="c"><button id="rider">Sin Zoe</button><button id="flip">Girar</button></div>
+<h2>Viaje de prueba</h2>
+<canvas id="g" width="426" height="240" aria-label="Carrera vista desde atrás"></canvas>
+<p id="msg" role="status">Acelerá y esquivá hasta el edificio.</p>
+<div class="c"><button data-k="l">Izq.</button><button data-k="r">Der.</button><button data-k="b">Freno</button><button data-k="a">Acelerar</button></div>
+</main>
+<script>
+const W='#f4f4f0',G='#c8ccd0',K='#17151c',D='#3a3742',R='#d8283c',P='#ff3d94',S='#c98e6c',M='#8d929a';
+let c;
+const box=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)};
+const line=(x,y,X,Y,f,t=1)=>{const n=Math.max(Math.abs(X-x),Math.abs(Y-y))||1;for(let i=0;i<=n;i++)box(x+(X-x)*i/n-t/2,y+(Y-y)*i/n-t/2,t,t,f)};
+const disc=(x,y,r,f)=>{for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r-j*j+r*.8));box(x-w,y+j,2*w+1,1,f)}};
+const poly=(p,f)=>{for(let y=0;y<80;y++){const x=[];p.forEach((a,i)=>{const b=p[(i+1)%p.length];if((a[1]<=y)!=(b[1]<=y))x.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))});x.sort((a,b)=>a-b);for(let i=0;i<x.length;i+=2)box(x[i],y,Math.round(x[i+1]-x[i]),1,f)}};
+let rider=true,flip=false,t=0;
+function wheel(x){disc(x,54,13,K);for(let a=0;a<14;a++)box(x+Math.cos(a*.45)*13.5-1,54+Math.sin(a*.45)*13.5-1,2,2,K);disc(x,54,9,M);disc(x,54,8,'#55505f');for(let a=0;a<6;a++){const q=a*1.05+t;line(x,54,x+Math.cos(q)*8,54+Math.sin(q)*8,G)}disc(x,54,2,K)}
+function side(){
+c=sideC;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,96,72);box(0,68,96,4,'#6b3a5c');
+if(flip)c.setTransform(-1,0,0,1,96,0);
+wheel(20);wheel(76);
+line(20,54,42,48,D,3);
+poly([[36,40],[56,39],[58,53],[40,56]],K);box(43,44,12,10,M);for(let y=42;y<49;y+=2)box(46,y,10,1,G);
+line(48,55,30,50,M,2);line(30,50,13,38,D,3);line(17,41,8,35,G,5);
+line(76,54,66,25,G,2);line(73,44,68,32,K,4);
+poly([[6,31],[24,32],[42,36],[36,45],[24,40]],W);line(24,37,35,41,R);
+poly([[24,30],[50,28],[54,33],[30,36]],K);
+poly([[46,28],[58,26],[68,32],[60,45],[46,40]],W);line(48,36,62,33,K,2);line(49,39,61,37,R,2);
+poly([[66,35],[80,37],[92,44],[78,42],[68,40]],W);
+poly([[63,22],[72,23],[74,33],[66,33]],W);box(72,26,3,4,'#ffe9a0');
+line(66,24,62,20,K,2);line(62,21,57,22,K,2);line(62,20,60,13,K);box(56,11,6,4,K);
+poly([[59,18],[68,18],[70,22],[60,23]],W);line(61,20,67,20,R);
+if(rider){
+line(38,27,52,32,'#1f4a3a',6);line(52,32,50,50,'#1f4a3a',5);box(48,50,8,4,W);
+line(39,26,45,14,'#f3e9dc',8);box(44,18,2,2,R);
+line(34,8,29,24,K,4);line(37,10,33,27,K,3);
+line(45,16,52,21,'#f3e9dc',3);line(52,21,60,21,S,2);
+disc(44,8,7,K);poly([[45,1],[58,3],[56,5],[47,5]],K);box(46,6,6,4,'#9fd8e8');poly([[46,11],[55,11],[52,15],[45,14]],K);
+line(38,5,45,3,P);line(39,11,45,13,P)}
+}
+function back(){
+c=backC;c.clearRect(0,0,48,72);box(0,68,48,4,'#6b3a5c');backC2(true)}
+function backC2(keep){if(!keep)c.clearRect(0,0,48,72);
+box(20,50,8,19,K);for(let y=52;y<68;y+=3)box(19,y,10,1,D);
+box(30,48,5,8,M);box(31,50,3,4,K);
+line(9,31,39,31,K,2);box(4,29,8,4,W);box(36,29,8,4,W);box(5,31,6,1,R);box(37,31,6,1,R);
+line(12,30,8,22,K);line(36,30,40,22,K);box(4,19,7,4,K);box(37,19,7,4,K);
+poly([[17,34],[31,34],[29,52],[19,52]],W);box(21,46,6,1,K);box(21,48,6,1,K);box(20,38,8,3,R);
+box(16,36,2,8,D);box(30,36,2,8,D);box(18,33,12,5,K);
+if(rider){
+line(18,35,14,48,'#1f4a3a',5);line(30,35,34,48,'#1f4a3a',5);box(11,48,6,4,W);box(31,48,6,4,W);
+poly([[18,17],[30,17],[29,34],[19,34]],'#f3e9dc');line(18,20,11,30,'#f3e9dc',3);line(30,20,37,30,'#f3e9dc',3);
+poly([[18,14],[30,14],[28,31],[24,28],[21,32]],K);
+disc(24,10,8,K);line(18,6,24,3,P);line(24,3,30,6,P);line(17,12,20,15,P);line(31,12,28,15,P)}
+}
+const sideC=document.getElementById('side').getContext('2d'),backC=document.getElementById('back').getContext('2d');
+const gc=document.getElementById('g').getContext('2d'),msg=document.getElementById('msg');
+const END=2600,H=100,F=700,FAR=150,bike=document.createElement('canvas');bike.width=48;bike.height=72;
+let b,k={},autos,espera;
+const reset=()=>{b={d:0,x:.4,v:0,hit:0,done:false};autos=[];espera=2};
+reset();
+const suave=(a,z,d)=>{const t=Math.max(0,Math.min(1,(d-a)/(z-a)));return t*t*(3-2*t)};
+// curvas [inicio, fin, fuerza]: entran y salen de a poco
+const CURVAS=[[260,520,-1],[800,1040,-.6],[1420,1720,-.7],[2050,2300,.35]];
+const curve=d=>CURVAS.reduce((s,[a,z,f])=>d>a&&d<z?s+f*Math.sin(Math.PI*(d-a)/(z-a))**2:s,0);
+// medio ancho: bulevar, ruta de 4 carriles, ruta de 2
+const ancho=d=>1.4-.55*suave(1460,1580,d);
+const cantero=d=>.16*(1-suave(570,660,d));
+function step(dt){
+if(b.done)return;
+b.hit=Math.max(0,b.hit-dt);
+if(k.a)b.v=Math.min(45,b.v+18*dt);else b.v*=1-.5*dt;
+if(k.b)b.v=Math.max(0,b.v-55*dt);
+const q=b.v/45,w=ancho(b.d);
+b.x+=((k.r?1:0)-(k.l?1:0))*1.5*dt*Math.min(1,q*3);
+b.x-=curve(b.d)*q*q*.55*dt;
+b.x=Math.max(-w-.35,Math.min(w+.35,b.x));
+if(Math.abs(b.x)>w)b.v=Math.min(b.v,16);
+b.d+=b.v*dt;
+espera-=dt;
+if(espera<=0&&b.d<END-260){
+const contra=Math.random()<.45,d=b.d+FAR,lado=contra?-1:1;
+const u=lado*(ancho(d)>1.1&&Math.random()<.5?1.02:.42);
+autos.push({d,u,v:contra?-13:11,color:['#6fe0e0','#d8283c','#f4f4f0','#f2a65a'][Math.random()*4|0]});
+espera=1.3+Math.random()*1.4}
+for(const o of autos){o.d+=o.v*dt;const r=o.d-b.d;if(!b.hit&&r>4&&r<7&&Math.abs(o.u-b.x)<.27){b.v*=.3;b.hit=1.2}}
+autos=autos.filter(o=>o.d>b.d+2);
+if(b.d>=END){b.done=true;b.v=0;msg.textContent='Llegaste. Hacé clic para repetir.'}
+}
+const MAPA=[[96,49],[68,46],[55,100],[76,138],[132,290],[182,321],[370,425],[430,482]];
+function mapa(){
+box(262,2,62,66,'#000a');const P=p=>[266+p[0]/8,4+p[1]/8];
+for(let i=1;i<MAPA.length;i++)line(...P(MAPA[i-1]),...P(MAPA[i]),'#8f7bff',2);
+const L=MAPA.slice(1).map((p,i)=>Math.hypot(p[0]-MAPA[i][0],p[1]-MAPA[i][1]));
+let s=Math.min(1,b.d/END)*L.reduce((a,v)=>a+v),i=0;while(i<L.length-1&&s>L[i])s-=L[i++];
+const t=s/L[i],p=P([0,1].map(j=>MAPA[i][j]+(MAPA[i+1][j]-MAPA[i][j])*t));
+const fin=P(MAPA[7]);disc(fin[0],fin[1],2,R);disc(p[0],p[1],2,W);
+}
+function city(){
+c=gc;c.imageSmoothingEnabled=false;c.setTransform(1,0,0,1,93,0);
+['#46286e','#7a3b85','#c2508a','#f0746f','#f8a35f'].forEach((f,i)=>box(-93,i*20,426,20,f));
+disc(150,88,22,'#ffe08a');box(-93,H,426,140,'#4f7a48');
+// cada tramo lejano acumula la curva, así se la ve venir
+const off=[0];for(let z=1,p=0,s=0;z<=FAR;z++){p+=curve(b.d+z);s+=p;off[z]=s}
+const at=z=>{const i=Math.min(FAR-1,Math.floor(z)),o=off[i]+(off[i+1]-off[i])*Math.min(1,z-i),m=F/z;return{y:H+m,m:m/140,u:m*.95,cx:120-b.x*m*.95+2.3*o/z}};
+for(let y=H+5;y<240;y++){
+const z=F/(y-H),d=b.d+z,odd=Math.floor(d/4)%2,{u,cx}=at(z),w=ancho(d)*u,ciudad=d<1500;
+box(-93,y,426,1,ciudad?(odd?'#a79a8c':'#9d9083'):(odd?'#56834a':'#4f7a48'));
+box(cx-w-.12*u,y,2*w+.24*u,1,ciudad?(odd?'#d8d2c4':'#8c8478'):'#a98a62');
+box(cx-w,y,2*w,1,odd?'#4c4858':'#514d5c');
+const t=Math.max(1,.02*u);
+box(cx-w+t,y,t,1,W);box(cx+w-2*t,y,t,1,W);
+const med=cantero(d)*u;
+if(med>1)box(cx-med,y,2*med,1,odd?'#3f7a45':'#4a8a50');
+else if(d<1500){box(cx-2*t,y,t,1,'#f4c542');box(cx+t,y,t,1,'#f4c542')}
+else if(odd)box(cx-t/2,y,t,1,'#f4c542');
+if(d<1500&&odd){box(cx-w/2-t/2,y,t,1,W);box(cx+w/2-t/2,y,t,1,W)}
+}
+const list=[];
+for(let d=Math.ceil(b.d/16)*16;d<b.d+FAR;d+=16){const n=d/16,w=ancho(d);
+if(d<1500){for(const s of[-1,1])list.push({d,u:s*(w+1),t:(n+s+4)%4?'h':'p',n:n+(s>0?2:0)});
+if(cantero(d)>.1)list.push({d:d+8,u:0,t:'p',chico:.55});else if(n%3==0)list.push({d,u:w+.3,t:'luz'})}
+else{list.push({d,u:(n%2?1:-1)*(w+.55+n%3*.4),t:n%5?'p':'arbusto'});list.push({d:d+8,u:(n%2?-1:1)*(w+.3),t:'poste'})}}
+autos.forEach(o=>list.push({...o,t:'c'}));
+list.push({d:END+9,u:ancho(END)+1.25,t:'edificio'});
+list.sort((p,q)=>q.d-p.d);
+for(const o of list){
+const z=o.d-b.d;if(z<3.5||z>FAR)continue;
+const {y,m,u,cx}=at(z),x=cx+o.u*u,e=m*(o.chico||1);
+const r=(dx,dy,w,h,f)=>box(x+dx*e,y+dy*e,Math.max(1,w*e),Math.max(1,h*e),f);
+if(o.t=='p'){r(-5,-130,10,130,'#6b3a3c');for(const [dx,dy] of [[-45,-138],[-30,-155],[0,-155],[5,-138]])r(dx,dy,40,14,'#1f6a5a')}
+if(o.t=='h'){const h=90+o.n%3*30;r(-55,-h,110,h,['#e8739a','#5ec4c4','#f2a65a','#d9d2c4'][o.n%4]);r(-58,-h-8,116,8,D);r(-38,-h+18,26,24,'#ffe9a0');r(12,-h+18,26,24,'#ffe9a0');r(-12,-50,24,50,'#6b3a3c')}
+if(o.t=='luz'){r(-3,-190,6,190,D);r(-28,-190,28,7,D);r(-32,-186,14,6,'#ffe9a0')}
+if(o.t=='poste'){r(-3,-120,6,120,'#5a4436');r(-18,-115,36,5,'#5a4436')}
+if(o.t=='arbusto'){r(-30,-22,60,22,'#2f5e3a');r(-18,-34,36,14,'#3f7a45')}
+if(o.t=='c'){r(-28,-12,13,12,K);r(15,-12,13,12,K);r(-31,-38,62,28,o.color);r(-21,-57,42,21,o.color);r(-16,-53,32,13,D);const l=o.v<0?'#ffe9a0':R;r(-28,-29,11,7,l);r(17,-29,11,7,l)}
+if(o.t=='edificio'){r(-90,-250,180,250,'#d9d2c4');r(-95,-262,190,14,'#8c5a5c');for(let i=0;i<12;i++)r(-70+i%3*55,-232+Math.floor(i/3)*44,30,26,'#ffe9a0');r(-22,-55,44,55,'#46286e');r(-50,-68,100,12,'#ff5fa2')}
+}
+const was=rider,main=c;rider=true;c=bike.getContext('2d');backC2();c=main;rider=was;
+c.save();c.translate(120,236);c.rotate(((k.r?1:0)-(k.l?1:0))*.15*Math.min(1,b.v/15));
+if(!b.hit||Math.floor(b.hit*10)%2)c.drawImage(bike,0,0,48,70,-24,-70,48,70);
+c.restore();
+mapa();
+c.fillStyle=W;c.font="12px 'Pixelify Sans',monospace";
+c.fillText(b.d<600?'Bv. Lovatto':b.d<1500?'Ruta, zona urbana':'Ruta a las afueras',-87,14);
+c.fillText(Math.round(b.v*2)+' km/h',-87,28);
+}
+addEventListener('keydown',e=>{if(e.key==='Escape')location.href='../index.html'});
+const names={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'a',ArrowDown:'b',a:'l',d:'r',w:'a',s:'b'};
+onkeydown=e=>{const n=names[e.key];if(n){k[n]=1;e.preventDefault()}};
+onkeyup=e=>{const n=names[e.key];if(n)k[n]=0};
+onblur=()=>k={};
+document.querySelectorAll('[data-k]').forEach(el=>{
+const set=v=>{k[el.dataset.k]=v;el.classList.toggle('on',!!v)};
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);set(1)};
+el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>set(0);
+el.oncontextmenu=e=>e.preventDefault()});
+document.getElementById('rider').onclick=e=>{rider=!rider;e.target.textContent=rider?'Sin Zoe':'Con Zoe'};
+document.getElementById('flip').onclick=()=>flip=!flip;
+document.getElementById('g').onclick=()=>{if(b.done){reset();msg.textContent='Acelerá y esquivá hasta el edificio.'}};
+let last=0;
+requestAnimationFrame(function f(n){const dt=Math.min(.05,(n-last)/1000);last=n;t+=b.v*dt*.25;step(dt);side();back();city();requestAnimationFrame(f)});
+</script>
+</body>
+</html>
