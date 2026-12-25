@@ -6,27 +6,20 @@ import { cargar, guardar } from '../save/guardado';
 import { notificacion, tecla } from '../audio/sonidos';
 import { letra, panel, retrato, ROSA } from '../ui/tema';
 
-// Todo está medido sobre la ilustración (1672x941) y se pasa a pantalla con K
-const K = ANCHO / 1672;
-type R4 = [number, number, number, number];
-type Cosa = { r: R4; accion: string; texto?: string; carta?: number; llaves?: boolean; puerta?: boolean };
-const escalar = (r: R4) => r.map((v) => v * K) as R4;
-// de dos esquinas a x, y, ancho, alto
-const caja = ([a, b, c, d]: R4): R4 => [a, b, c - a, d - b];
-const COSAS: Cosa[] = ([
-  { r: [432, 320, 515, 465], accion: 'Examinar', texto: 'Había un sobre entre los perfumes...', carta: 1 },
-  { r: [440, 590, 695, 795], accion: 'Revisar el estante', texto: 'Arriba del estante hay otra carta.', carta: 2 },
-  { r: [935, 190, 1110, 450], accion: 'Revisar la cama', texto: 'Solo el gato durmiendo. Acá no están.' },
-  { r: [750, 140, 840, 285], accion: 'Examinar', texto: 'Libros y más libros. Las llaves no.' },
-  { r: [1100, 620, 1195, 715], accion: 'Revisar el cajón', texto: '¡Las llaves! Estaban en el cajón.', llaves: true },
-  { r: [850, 760, 935, 885], accion: 'Salir a la calle', puerta: true },
-] as Cosa[]).map((c) => ({ ...c, r: caja(escalar(c.r)) }));
-// zonas donde Zoe puede pisar
-const PISO: R4[] = ([
-  [520, 290, 930, 420], [570, 415, 930, 515], [750, 480, 808, 875],
-  [700, 600, 728, 875], [640, 800, 728, 875], [715, 815, 760, 855],
-  [800, 745, 850, 795], [840, 725, 1255, 795], [840, 790, 1040, 875],
-] as R4[]).map(escalar);
+// x, y, ancho y alto de lo que ocupa cada cosa
+type Cosa = { r: [number, number, number, number]; accion?: string; texto?: string; carta?: number; llaves?: boolean; puerta?: boolean };
+const COSAS: Cosa[] = [
+  { r: [180, 120, 115, 140], accion: 'Revisar la cama', texto: 'Solo la almohada. Acá no están.' },
+  { r: [318, 100, 75, 55], accion: 'Abrir el ropero', texto: 'Entre la ropa había un sobre...', carta: 1 },
+  { r: [430, 105, 120, 50], accion: 'Examinar', texto: 'Apuntes y la compu. Las llaves no.' },
+  { r: [180, 330, 62, 130], accion: 'Revisar el sofá', texto: '¡Las llaves! Estaban entre los almohadones.', llaves: true },
+  { r: [290, 370, 100, 55], accion: 'Examinar', texto: 'Un vaso y el control remoto. Nada de llaves.' },
+  { r: [740, 265, 55, 85], accion: 'Abrir la heladera', texto: 'No, Zoe. No guardaste las llaves en la heladera.' },
+  { r: [740, 360, 55, 120], accion: 'Revisar la mesada', texto: 'Platos, café... las llaves no.' },
+  { r: [575, 440, 40, 40], accion: 'Mirar la maceta', texto: 'Debajo de la maceta hay algo escondido.', carta: 2 },
+  { r: [445, 488, 70, 14], accion: 'Salir a la calle', puerta: true },
+  { r: [600, 40, 210, 200] }, // baño
+];
 
 export class Nivel1 extends Phaser.Scene {
   private zoe!: Phaser.GameObjects.Image;
@@ -43,17 +36,15 @@ export class Nivel1 extends Phaser.Scene {
 
   constructor() { super('Nivel1'); }
 
-  preload() { this.load.image('casa', 'assets/fondos/casa.jpg'); }
-
   create() {
     this.llaves = false; this.recoge = 0; this.cosa = undefined; this.dir = 'down';
-    this.add.image(0, 0, 'casa').setOrigin(0).setDisplaySize(ANCHO, ALTO);
+    this.casa();
     for (const [anim, n] of [['idle', 2], ['walk', 4], ['pick', 4]] as const)
       for (const d of ['down', 'up', 'left', 'right']) for (let i = 0; i < n; i++) {
         const k = `zoe-${anim}-${d}-${i}`;
         if (!this.textures.exists(k)) this.textures.addCanvas(k, sprite('zoe', d, anim, i))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
       }
-    this.zoe = this.add.image(770 * K, 420 * K, 'zoe-idle-down-0').setOrigin(0.5, 0.96).setScale(1.8).setDepth(5);
+    this.zoe = this.add.image(420, 300, 'zoe-idle-down-0').setOrigin(0.5, 0.96).setScale(2.2).setDepth(5);
     this.marca = this.add.graphics().setDepth(4);
     this.aviso = this.add.container(0, 0).setDepth(20).setVisible(false);
 
@@ -75,6 +66,55 @@ export class Nivel1 extends Phaser.Scene {
 
     this.teclas = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,E,ENTER,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
     this.decir('¿Dónde estarán las llaves? (Flechas o WASD, o mantené el dedo hacia donde querés ir)');
+  }
+
+  private casa() {
+    const g = this.add.graphics();
+    const r = (c: number, x: number, y: number, w: number, h: number, borde = true) => {
+      g.fillStyle(c).fillRect(x, y, w, h);
+      if (borde) g.lineStyle(2, 0x241226).strokeRect(x, y, w, h);
+    };
+    const o = (c: number, x: number, y: number, rx: number) => g.fillStyle(c).fillCircle(x, y, rx);
+    // jardín, vereda y calle
+    r(0x2f4a3c, 0, 0, ANCHO, ALTO, false); r(0x8d7d9c, 838, 0, 40, ALTO, false); r(0x3c3358, 878, 0, 82, ALTO, false);
+    for (let i = 0; i < 70; i++) o(0x3f6348, (i * 37) % 140, (i * 83) % ALTO, 4);
+    for (let y = 20; y < ALTO; y += 60) r(0xd9a05a, 916, y, 5, 28, false);
+    r(0xd8608f, 893, 300, 50, 100); r(0x46286e, 900, 325, 36, 45);
+    for (const [px, py] of [[70, 110], [80, 380]]) {
+      r(0x6b4434, px - 6, py, 12, 90);
+      for (const [dx, dy] of [[-45, 5], [-30, -30], [5, -42], [36, -24], [45, 12]]) g.lineStyle(13, 0x1f5a44).lineBetween(px, py, px + dx, py + dy);
+    }
+    // casa: muros, pared del fondo y piso de madera
+    r(0x2a1830, 150, 26, 660, 478); r(0xd9a7a0, 165, 40, 630, 75); r(0xa9674a, 165, 115, 630, 376);
+    for (let y = 135; y < 491; y += 22) r(0x93563f, 165, y, 630, 2, false);
+    for (const x of [200, 470]) { r(0xfff1e6, x, 48, 80, 52); r(0xc2508a, x + 6, 54, 68, 40, false); r(0x46286e, x + 6, 76, 68, 18, false); }
+    for (let x = 300; x < 460; x += 22) o(0xffe38a, x, 52 + (x % 44 ? 5 : 0), 3);
+    // baño y cocina
+    r(0x2a1830, 600, 40, 195, 200); r(0x8fa0c8, 612, 40, 183, 188);
+    for (let x = 612; x < 795; x += 26) r(0x7889b4, x, 40, 1, 188, false);
+    for (let y = 66; y < 228; y += 26) r(0x7889b4, 612, y, 183, 1, false);
+    r(0xf4f4f8, 730, 60, 55, 110); r(0x8fd6f0, 737, 67, 41, 96); r(0xf4f4f8, 630, 60, 40, 28); o(0xf4f4f8, 650, 180, 18);
+    r(0xc9c2b6, 660, 250, 135, 241, false);
+    // alfombras
+    r(0xb8577e, 330, 225, 190, 90); r(0xd9a066, 260, 345, 165, 110);
+    // cama
+    r(0x7a4a3c, 180, 112, 115, 148); r(0xe2668f, 186, 160, 103, 94); r(0xfff1e6, 186, 120, 103, 40); r(0xffd6e4, 196, 126, 36, 24); r(0xffd6e4, 242, 126, 36, 24);
+    // ropero y escritorio
+    r(0x7a4a3c, 318, 66, 75, 90); r(0x5f382f, 355, 72, 2, 78, false); o(0xe8c36a, 348, 112, 3); o(0xe8c36a, 364, 112, 3);
+    r(0x8f5c40, 430, 105, 120, 50); r(0x22202a, 465, 90, 50, 32); r(0x6fe0e0, 470, 95, 40, 22, false); r(0xd9d6d6, 470, 132, 40, 10);
+    // sofá y mesa
+    r(0x3f4f8a, 180, 330, 62, 130); r(0x566ab0, 200, 345, 40, 49); r(0x566ab0, 200, 396, 40, 49);
+    r(0x7a4a3c, 290, 370, 100, 55); r(0x9a6a48, 290, 366, 100, 45); r(0xfff1e6, 310, 380, 12, 14); r(0x22202a, 345, 385, 28, 9);
+    // heladera, mesada
+    r(0xe4ebef, 740, 265, 55, 85); r(0x9aa6b0, 747, 275, 4, 25, false); r(0x6fb8b8, 740, 360, 55, 120); r(0x3a3742, 748, 372, 38, 36); o(0xfff1e6, 767, 440, 14);
+    // maceta, plantas y puerta
+    for (const [x, y] of [[595, 455], [180, 290], [580, 130]]) {
+      r(0xc0643c, x - 16, y, 32, 24);
+      for (const [dx, dy] of [[-12, -6], [0, -16], [12, -6]]) o(0x3f8a52, x + dx, y + dy, 12);
+    }
+    r(0x6b3a3c, 445, 488, 70, 18); r(0xf4c542, 500, 494, 6, 5, false);
+    // luz cálida
+    for (const [x, y] of [[300, 180], [620, 340], [350, 400]]) for (const rad of [90, 60, 32]) g.fillStyle(0xffc070, 0.05).fillCircle(x, y, rad);
   }
 
   private decir(texto: string) { this.frase.setText(texto); this.caja.setVisible(true); }
@@ -127,7 +167,7 @@ export class Nivel1 extends Phaser.Scene {
     const libreUI = !this.caja.visible && this.recoge <= 0;
     const { x, y } = this.zoe;
     const lejos = ({ r: [a, b, w, h] }: Cosa) => Math.hypot(x - Phaser.Math.Clamp(x, a, a + w), y - Phaser.Math.Clamp(y, b, b + h));
-    const cerca = libreUI ? COSAS.filter((c) => lejos(c) < 30).sort((a, b) => lejos(a) - lejos(b))[0] : undefined;
+    const cerca = libreUI ? COSAS.filter((c) => c.accion && lejos(c) < 34).sort((a, b) => lejos(a) - lejos(b))[0] : undefined;
     if (cerca !== this.cosa) this.avisar(cerca);
 
     let dx = 0, dy = 0;
@@ -141,8 +181,9 @@ export class Nivel1 extends Phaser.Scene {
         if (Math.abs(vy) > 18) dy = Math.sign(vy);
       }
     }
-    const paso = 0.17 * Math.min(dt, 50);
-    const libre = (px: number, py: number) => PISO.some(([a, b, c, d]) => px >= a && px <= c && py >= b && py <= d);
+    const paso = 0.19 * Math.min(dt, 50);
+    const libre = (px: number, py: number) => px > 180 && px < 782 && py > 145 && py < 486
+      && !COSAS.some(({ r: [a, b, w, h], puerta }) => !puerta && px > a - 14 && px < a + w + 14 && py > b - 4 && py < b + h + 10);
     if (dx && libre(x + dx * paso, y)) this.zoe.x += dx * paso;
     if (dy && libre(this.zoe.x, y + dy * paso)) this.zoe.y += dy * paso;
     if (dx || dy) this.dir = dx ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
