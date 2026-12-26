@@ -3,7 +3,11 @@ import { ALTO, ANCHO, COLOR } from './config/juego';
 import { Menu } from './scenes/Menu';
 import { Intro } from './scenes/Intro';
 import { Nivel1 } from './scenes/Nivel1';
+import { Nivel2 } from './scenes/Nivel2';
 import { Nivel3 } from './scenes/Nivel3';
+import { Nivel4 } from './scenes/Nivel4';
+import { Nivel4Viaje } from './scenes/Nivel4Viaje';
+import { Nivel4Hotel } from './scenes/Nivel4Hotel';
 
 const juego = new Phaser.Game({
   type: Phaser.AUTO,
@@ -12,9 +16,9 @@ const juego = new Phaser.Game({
   height: ALTO,
   backgroundColor: COLOR.fondo,
   roundPixels: true,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  // el viaje vuelve con ?nivel=3
-  scene: new URLSearchParams(location.search).get('nivel') === '3' ? [Nivel3, Menu, Intro, Nivel1] : [Menu, Intro, Nivel1, Nivel3],
+  // la pantalla completa toma todo #juego, así el nivel 2 queda adentro
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, fullscreenTarget: 'juego' },
+  scene: [Menu, Intro, Nivel1, Nivel2, Nivel3, Nivel4Viaje, Nivel4Hotel, Nivel4],
 });
 
 window.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'f') juego.scale.toggleFullscreen(); });

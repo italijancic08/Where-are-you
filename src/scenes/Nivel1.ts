@@ -7,6 +7,7 @@ import { notificacion, tecla } from '../audio/sonidos';
 import { MENSAJES, RESPUESTA } from '../dialogs/mensajes';
 import { crearCelular } from '../ui/celular';
 import { dibujarCasa } from '../ui/casa';
+import { irA, presentar } from '../ui/transicion';
 import { letra, panel, retrato, ROSA } from '../ui/tema';
 
 // x, y, ancho y alto de lo que ocupa cada cosa
@@ -67,6 +68,7 @@ export class Nivel1 extends Phaser.Scene {
     const objetivo = this.children.list.slice(desde) as unknown as Phaser.GameObjects.Components.Visible[];
     objetivo.forEach((o) => o.setVisible(false));
     this.cameras.main.fadeIn(600, 18, 10, 36);
+    presentar(this, 'Nivel 1', 'La búsqueda');
 
     // cuadro de diálogo con retrato
     const fondo = panel(this.add.graphics(), 20, 372, 920, 154);
@@ -136,7 +138,8 @@ export class Nivel1 extends Phaser.Scene {
     if (c.puerta) {
       if (!this.llaves) { this.decir('Necesito encontrar las llaves de la moto primero.'); return; }
       guardar({ ...cargar(), nivel: 2 });
-      window.location.href = './prototipo/viaje.html';
+      this.enElCelular = true; // Zoe queda quieta durante la transición
+      irA(this, 'Nivel2');
       return;
     }
     this.recoge = 700;

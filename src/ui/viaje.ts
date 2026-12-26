@@ -1,34 +1,6 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Where Are You? La Triax de Zoe</title>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
-<style>
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Pixelify Sans',monospace;color:#fff1e6}
-#g{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;touch-action:none}
-#msg{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:4px 12px;background:#000a;border-radius:8px;white-space:nowrap;font-size:15px}
-#msg:empty{display:none}
-.t{display:none;position:fixed;width:68px;height:68px;border-radius:50%;border:2px solid #fff8;background:#0006;color:#fff;font:700 22px 'Pixelify Sans',monospace;touch-action:none;user-select:none;-webkit-user-select:none}
-.t.on{background:#6fe0e0cc;color:#2a1846}
-[data-k=l]{left:14px;bottom:24px}[data-k=r]{left:92px;bottom:24px}[data-k=a]{right:14px;bottom:24px}[data-k=b]{right:92px;bottom:24px}
-/* mensaje de Valen: mismo aspecto que las notificaciones del nivel 1 */
-#sms{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:20px;width:270px;font:15px/1.3 Arial,sans-serif;pointer-events:none;transform:translateX(120%);opacity:0;visibility:hidden;transition:transform .3s ease-out,opacity .3s,visibility .3s}
-#sms.ver{transform:none;opacity:1;visibility:visible}
-#sms p{margin:0;padding:10px 14px;background:#3b302cd9;color:#fff;border-radius:14px}
-#sms b{display:block;margin:4px 0 0 24px;padding:6px 14px;background:#fff;color:#1b1b1f;border-radius:14px}
-@media (pointer:coarse){.t{display:block}#sms{bottom:104px}}
-@media (pointer:coarse) and (orientation:landscape){[data-k=l],[data-k=r]{bottom:46%}}
-</style>
-</head>
-<body>
-<canvas id="g" aria-label="Zoe manejando la Triax por Bahía Neón"></canvas>
-<p id="msg" role="status">Seguí el GPS hasta el Café Flamingo.</p>
-<div id="sms" aria-live="polite"><p>¿Dónde estás? rapidoo</p><b>➜&nbsp; Valen</b></div>
-<button class="t" data-k="l" aria-label="Izquierda">◀</button><button class="t" data-k="r" aria-label="Derecha">▶</button>
-<button class="t" data-k="b" aria-label="Freno">▼</button><button class="t" data-k="a" aria-label="Acelerar">▲</button>
-<script>
+// @ts-nocheck
+// Dibujo y manejo del nivel 2 (antes estaba en public/prototipo/viaje.html)
+export function crearViaje(canvas, alMensaje, hotel = false) {
 const W='#f4f4f0',G='#c8ccd0',K='#17151c',D='#3a3742',R='#d8283c',P='#ff3d94',S='#c98e6c',M='#8d929a';
 let c;
 const box=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -65,7 +37,7 @@ const enRio=d=>d>RIO[0]&&d<RIO[1];
 const enMar=d=>MAR.some(([a,z])=>d>a&&d<z);
 const enCruce=(d,m=5)=>CRUCES.some(x=>Math.abs(d-x)<m);
 const zona=d=>d<520?'costa':d<1150?'centro':d<1500?'barrio':'campo';
-const nombre=d=>enRio(d)?'Puente Aurora · Río Sereno':d<520?'Bv. Lovatto · Costanera':d<1150?'Centro':d<1500?'Barrio Jacarandá':d<2450?'Ruta a las afueras':'Camino del Flamingo';
+const nombre=d=>enRio(d)?'Puente Aurora · Río Sereno':d<520?'Bv. Lovatto · Costanera':d<1150?'Centro':d<1500?'Barrio Jacarandá':d<2450?'Ruta a las afueras':hotel?'Hotel Aurora':'Camino del Flamingo';
 
 // ───────── sprites (se dibujan una sola vez) ─────────
 let semilla=7;
@@ -182,7 +154,11 @@ for(const x of CRUCES)if(x<1150){pon(x-6,ancho(x)+.14,SEMAFORO);pon(x-6,-ancho(x
 for(let d=40;d<510;d+=23)if(cantero(d)>.1&&!enCruce(d))pon(d,0,uno(PALMAS),.5);
 for(let d=560;d<1500;d+=34)if(!enCruce(d))pon(d,(d/34%2<1?1:-1)*(ancho(d)+.22),uno(BANDERIN));
 pon(1520,-1.9,VALLA[0]);pon(1960,1.8,VALLA[1]);pon(2330,-1.8,VALLA[2]);pon(330,1.9,VALLA[1]);
-pon(END+10,ancho(END)+1.15,CAFE,1.25);
+const HOTEL=lienzo(240,330,(r,o,x)=>{r(20,40,200,290,'#4b3a7a');r(20,40,200,8,'#ffe08a');r(200,40,20,290,'#0004');
+for(let y=66;y<250;y+=32)for(let a=34;a<200;a+=34){r(a,y,20,22,(a+y)%3?'#ffd98a':'#2a1c48');r(a-3,y+22,26,3,W)}
+r(44,6,152,34,K);texto(x,'HOTEL AURORA',120,23,'#ff8fbc',18);
+r(70,262,100,10,P);r(92,272,56,58,'#ffd98a');r(119,272,3,58,'#8c4a5c');for(let a=40;a<210;a+=12)o(a,36+(a%24?3:0),3,'#fff3b0')});
+pon(END+10,ancho(END)+1.15,hotel?HOTEL:CAFE,1.25);
 for(const d of[1690,1830])mundo.push({d,u:0,torre:true});
 mundo.sort((a,b)=>a.d-b.d);
 
@@ -193,12 +169,12 @@ const HORIZ_CAMPO=lienzo(852,80,r=>{for(const [col,base,amp,f] of[['#7a4a7c',44,
 for(let a=0;a<852;a+=5){const h=8+az()*13;for(let y=0;y<h;y+=2)r(a-y/5,80-h+y,y/2.5+1,2,'#1f3c34')}});
 
 // ───────── manejo (igual que antes) ─────────
-const canvas=document.getElementById('g'),out=canvas.getContext('2d'),msg=document.getElementById('msg');
+const out=canvas.getContext('2d'),msg={textContent:hotel?'Seguí el GPS hasta el Hotel Aurora.':'Seguí el GPS hasta el Café Flamingo.'};
 canvas.width=VW*ESC;canvas.height=VH*ESC;
 const escena=document.createElement('canvas');escena.width=VW;escena.height=VH;
 const gc=escena.getContext('2d'),bike=document.createElement('canvas');bike.width=48;bike.height=72;
 let b,k={},autos,espera,reloj=0;
-const reset=()=>{b={d:0,x:.4,v:0,hit:0,done:false,aviso:false};autos=[];espera=2};
+const reset=()=>{b={d:hotel?600:0,x:.4,v:0,hit:0,done:false,aviso:false};autos=[];espera=2};
 reset();
 function step(dt){
 reloj+=dt;
@@ -214,7 +190,7 @@ const tope=w+(enRio(b.d)?.05:.35);
 b.x=Math.max(-tope,Math.min(tope,b.x));
 if(Math.abs(b.x)>w)b.v=Math.min(b.v,16);
 b.d+=b.v*dt;
-if(!b.aviso&&(END-b.d)*2<=FALTA_MENSAJE){b.aviso=true;mensaje()}
+if(!b.aviso&&(END-b.d)*2<=FALTA_MENSAJE){b.aviso=true;alMensaje()}
 espera-=dt;
 if(espera<=0&&b.d<END-260){
 const contra=Math.random()<.45,d=b.d+150,lado=contra?-1:1;
@@ -223,18 +199,7 @@ autos.push({d,u,v:contra?-13:11,color:['#6fe0e0','#d8283c','#f4f4f0','#f2a65a'][
 espera=1.3+Math.random()*1.4}
 for(const o of autos){o.d+=o.v*dt;const r=o.d-b.d;if(!b.hit&&r>4&&r<7&&Math.abs(o.u-b.x)<.27){b.v*=.3;b.hit=1.2}}
 autos=autos.filter(o=>o.d>b.d+2);
-if(b.d>=END){b.done=true;b.v=0;msg.textContent='Llegaste al Café Flamingo. Tocá para entrar.'}
-}
-
-// ───────── mensaje de Valen (sin respuesta) ─────────
-function mensaje(){
-const sms=document.getElementById('sms');
-sms.classList.add('ver');setTimeout(()=>sms.classList.remove('ver'),7000);
-let mudo=false;try{mudo=sessionStorage.getItem('mudo')==='1'}catch{}
-if(mudo)return;
-try{const a=new AudioContext();a.resume();
-[880,1320].forEach((f,i)=>{const o=a.createOscillator(),v=a.createGain(),t=a.currentTime+i*.09;o.type='square';o.frequency.value=f;
-v.gain.setValueAtTime(.06,t);v.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(v).connect(a.destination);o.start(t);o.stop(t+.15)})}catch{}
+if(b.d>=END){b.done=true;b.v=0;msg.textContent=hotel?'Llegaste al Hotel Aurora. Tocá para entrar.':'Llegaste al Café Flamingo. Tocá para entrar.'}
 }
 
 // ───────── GPS ─────────
@@ -300,7 +265,8 @@ texto(x,'♥',mx,my+.5,'#fff',8);
 // ───────── vista de la calle ─────────
 function calle(){
 c=gc;const g=c;g.imageSmoothingEnabled=false;
-['#46286e','#7a3b85','#c2508a','#f0746f','#f8a35f'].forEach((f,i)=>box(0,i*20,VW,20,f));
+(hotel?['#0f0c2e','#1d1650','#33246b','#5c317d','#8f4585']:['#46286e','#7a3b85','#c2508a','#f0746f','#f8a35f']).forEach((f,i)=>box(0,i*20,VW,20,f));
+if(hotel)for(let i=0;i<50;i++)if((i+Math.floor(reloj*2))%7)box((i*89)%VW,(i*37)%70,1,1,'#fff');
 disc(243,82,22,'#ffe08a');
 const campoK=suave(1350,1650,b.d),giro=RUTA[Math.round(b.d)+300].h;
 const fondo=(img,baja)=>{if(baja>=1)return;let q=Math.round((-giro*260)%852);if(q>0)q-=852;for(;q<VW;q+=852)g.drawImage(img,0,0,852,80-baja*80,q,H+6-80+baja*80,852,80-baja*80)};
@@ -355,6 +321,7 @@ g.restore();
 }
 function dibujar(){
 calle();
+if(hotel){gc.fillStyle='#1a0f4a40';gc.fillRect(0,0,VW,VH)}
 out.setTransform(1,0,0,1,0,0);out.imageSmoothingEnabled=false;out.drawImage(escena,0,0,VW*ESC,VH*ESC);
 out.setTransform(ESC,0,0,ESC,0,0);
 gps();
@@ -362,21 +329,11 @@ out.fillStyle='#000b';redondo(out,VW-72,8,64,26,7);out.fill();
 texto(out,String(Math.round(b.v*2)),VW-52,21,'#fff',15);texto(out,'km/h',VW-24,22,'#c8ccd0',8);
 }
 
-// ───────── controles ─────────
-addEventListener('keydown',e=>{if(e.key==='Escape')location.href='../index.html'});
-const teclas={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'a',ArrowDown:'b',a:'l',d:'r',w:'a',s:'b'};
-onkeydown=e=>{const n=teclas[e.key];if(n){k[n]=1;e.preventDefault()}};
-onkeyup=e=>{const n=teclas[e.key];if(n)k[n]=0};
-onblur=()=>k={};
-document.querySelectorAll('[data-k]').forEach(el=>{
-const set=v=>{k[el.dataset.k]=v;el.classList.toggle('on',!!v)};
-el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);set(1)};
-el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>set(0);
-el.oncontextmenu=e=>e.preventDefault()});
-canvas.onclick=()=>{if(b.done)location.href='../index.html?nivel=3'};
-let last=0;
-requestAnimationFrame(function f(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);dibujar();requestAnimationFrame(f)});
-
-</script>
-</body>
-</html>
+return {
+  // teclas: l (izquierda), r (derecha), a (acelerar), b (freno)
+  cuadro(dt, teclas) { k = teclas; step(dt); dibujar(); },
+  get aviso() { return msg.textContent; },
+  get llego() { return b.done; },
+  get sonido() { return { v: b.v, acelera: !!k.a, llego: b.done, choco: b.hit > 0, urbano: b.d < 1150, d: b.d, x: b.x, autos }; },
+};
+}

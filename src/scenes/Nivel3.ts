@@ -4,8 +4,10 @@ import { sprite } from '../characters/personajes';
 import { CARTAS } from '../dialogs/cartas';
 import * as TXT from '../dialogs/nivel3';
 import { cargar, guardar } from '../save/guardado';
-import { notificacion, tecla } from '../audio/sonidos';
+import { notificacion, paso as sonidoPaso } from '../audio/sonidos';
 import { boton } from '../controls/boton';
+import { musica } from '../audio/musica';
+import { irA, presentar } from '../ui/transicion';
 import { letra, panel } from '../ui/tema';
 import { crearInterfaz, Linea, Zona } from '../ui/dialogo';
 import { animarCafe, dibujarCafe, MUNDO } from '../ui/cafe';
@@ -63,11 +65,11 @@ export class Nivel3 extends Phaser.Scene {
     this.hablado = this.foto = this.final = this.ocupado = false;
     this.recoge = 0; this.dir = 'right'; this.cosa = undefined; this.tocarFoto = undefined;
     guardar({ ...cargar(), nivel: 3 });
-    // para que al recargar se vuelva al menú y no siempre a este nivel
-    if (location.search) history.replaceState(null, '', location.pathname);
 
     dibujarCafe(this);
     animarCafe(this);
+    // la canción del café se apaga al salir del nivel
+    musica(this, 'assets/audio/searching.mp3', 0.5);
 
     for (const [anim, n] of [['idle', 2], ['walk', 4], ['pick', 4]] as const)
       for (const d of ['down', 'up', 'left', 'right']) for (let i = 0; i < n; i++) this.textura('zoe', d, anim, i);
@@ -83,6 +85,7 @@ export class Nivel3 extends Phaser.Scene {
 
     this.cameras.main.setBounds(0, 0, MUNDO, ALTO).startFollow(this.zoe, true, 0.1, 1);
     this.cameras.main.fadeIn(700, 27, 16, 53);
+    presentar(this, 'Nivel 3', 'La sorpresa');
 
     this.ui = crearInterfaz(this);
     this.ui.objetivo('Preguntá por Valen en el café');
@@ -191,22 +194,21 @@ export class Nivel3 extends Phaser.Scene {
     const faltan = 4 - cargar().cartas.length;
     this.ocupado = true;
     this.final = true;
-    guardar({ ...cargar(), nivel: 4 });
-    notificacion();
+    const subir = () => { guardar({ ...cargar(), nivel: 4 }); irA(this, 'Nivel4Viaje', 2500); };
+    if (!faltan) { subir(); return; }
     const piezas: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Text)[] = [
       this.add.graphics().fillStyle(0x120a24, 0.8).fillRect(0, 0, ANCHO, ALTO),
-      panel(this.add.graphics(), 220, 100, 520, 340),
-      this.add.text(ANCHO / 2, 150, 'Continuará...', letra(34, '#ff8fc8', true)).setOrigin(0.5),
-      this.add.text(ANCHO / 2, 200, 'Nivel 4: Por fin juntos', letra(20)).setOrigin(0.5),
-      this.add.text(ANCHO / 2, 240, faltan ? `Te ${faltan === 1 ? 'falta 1 carta' : `faltan ${faltan} cartas`} de amor` : '¡Juntaste las 4 cartas! 💌', letra(16, '#ffe38a')).setOrigin(0.5),
+      panel(this.add.graphics(), 220, 130, 520, 290),
+      this.add.text(ANCHO / 2, 190, `Te ${faltan === 1 ? 'falta 1 carta' : `faltan ${faltan} cartas`} de amor`, letra(24, '#ffe38a', true)).setOrigin(0.5),
+      this.add.text(ANCHO / 2, 232, '¿Subís igual a la terraza?', letra(18)).setOrigin(0.5),
     ];
     const cerrar = () => {
       piezas.forEach((o) => o.destroy());
       this.ocupado = this.final = false;
     };
     piezas.push(
-      boton(this, 310, 'Seguir en el café', cerrar),
-      boton(this, 376, 'Volver al menú', () => this.scene.start('Menu')),
+      boton(this, 300, 'Seguir buscando', cerrar),
+      boton(this, 366, 'Ir al Hotel Aurora', () => { piezas.forEach((o) => o.destroy()); subir(); }),
     );
     piezas.forEach((o) => o.setScrollFactor(0).setDepth(2300));
   }
@@ -248,7 +250,7 @@ export class Nivel3 extends Phaser.Scene {
     if (this.recoge > 0) clave = `zoe-pick-down-${Math.min(3, Math.floor((700 - this.recoge) / 175))}`;
     else if (dx || dy) {
       clave = `zoe-walk-${this.dir}-${Math.floor(time / 140) % 4}`;
-      if (Math.floor(time / 280) !== Math.floor((time - dt) / 280)) tecla();
+      if (Math.floor(time / 280) !== Math.floor((time - dt) / 280)) sonidoPaso();
     }
     this.zoe.setTexture(clave).setDepth(this.zoe.y);
     this.sombra.setPosition(this.zoe.x, this.zoe.y).setDepth(this.zoe.y - 1);

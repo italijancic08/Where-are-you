@@ -28,4 +28,5 @@ function tonos(frecuencias: number[], paso: number, dura: number, volumen: numbe
 
 export const notificacion = (): void => tonos([880, 1320], 0.09, 0.15, 0.06, 'square');
 export const tecla = (): void => tonos([1500 + Math.random() * 300], 0, 0.03, 0.025, 'triangle');
+export const paso = (): void => tonos([1500 + Math.random() * 300], 0, 0.04, 0.08, 'triangle');
 export const enviado = (): void => tonos([520, 780, 1170], 0.05, 0.12, 0.07, 'sine');

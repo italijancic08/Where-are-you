@@ -3,7 +3,8 @@
 import Phaser from 'phaser';
 import { cara, letra, panel, retrato, Quien, ROSA } from './tema';
 
-export type Linea = [Quien, string];
+// el tercer dato, opcional, cambia el nombre que se muestra
+export type Linea = [Quien, string, string?];
 const NOMBRES: Record<Quien, string> = { zoe: 'Zoe', val: 'Valen', cano: 'Cano', mozo: 'Mozo' };
 // x, y, ancho y alto en el mundo
 export type Zona = [number, number, number, number];
@@ -32,9 +33,9 @@ export function crearInterfaz(s: Phaser.Scene) {
 
   let cola: Linea[] = [];
   let alCerrar: (() => void) | undefined;
-  const mostrar = ([quien, texto]: Linea) => {
+  const mostrar = ([quien, texto, alias]: Linea) => {
     (foto as Phaser.GameObjects.Image).setTexture(cara(s, quien));
-    nombre.setText(NOMBRES[quien]);
+    nombre.setText(alias ?? NOMBRES[quien]);
     frase.setText(texto);
     caja.setVisible(true);
   };
