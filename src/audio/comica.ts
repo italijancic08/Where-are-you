@@ -1,4 +1,4 @@
-import { audio } from './sonidos';
+import { audio, pausa } from './sonidos';
 
 // Musiquita cómica para el final del "NO", generada por el navegador. Devuelve cómo apagarla.
 export function musicaComica(): () => void {
@@ -9,7 +9,7 @@ export function musicaComica(): () => void {
   let i = 0;
   const tocar = () => {
     const f = notas[i++ % notas.length];
-    if (!f || document.hidden) return;
+    if (!f || document.hidden || !audio.activo || pausa.activa) return;
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = 'square';
     o.frequency.setValueAtTime(f, t);

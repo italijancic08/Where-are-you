@@ -1,11 +1,11 @@
-import { audio } from './sonidos';
+import { audio, pausa } from './sonidos';
 
 // "Drive": suena sin cortes desde el viaje al hotel hasta el final, aunque cambie la escena
 const VOLUMEN = 0.6;
 let pista: HTMLAudioElement | undefined;
 let cambio: ReturnType<typeof setInterval> | undefined;
 
-const tocar = () => { if (!document.hidden) void pista?.play().catch(() => {}); };
+const tocar = () => { if (audio.activo && !pausa.activa && !document.hidden) void pista?.play().catch(() => {}); };
 addEventListener('pointerdown', tocar);
 addEventListener('keydown', tocar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pista?.pause(); else tocar(); });
@@ -34,6 +34,8 @@ export const cancionFinal = {
     fundir(VOLUMEN, 1200);
     tocar();
   },
+  pausar() { pista?.pause(); },
+  seguir() { tocar(); },
   bajar(ms: number) { fundir(0, ms); },
   subir(ms: number) { fundir(VOLUMEN, ms); },
   parar(ms = 0) { fundir(0, ms, () => { pista?.pause(); pista = undefined; }); },

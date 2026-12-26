@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { contorno } from './casa';
 import { letra } from './tema';
 
 // Hotel Aurora en pixel art: se dibuja a 480x270 y se agranda al doble
@@ -162,4 +163,41 @@ export function globo(s: Phaser.Scene, x: number, y: number, i: number) {
   const corazon = s.add.text(x, y, '♥', letra(46, ['#ff4f8b', '#ff8fc8', '#d8283c'][i % 3], true)).setOrigin(0.5);
   s.tweens.add({ targets: corazon, y: y - 7, duration: 1100 + i * 180, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   return [hilo, corazon];
+}
+
+// siluetas de lo interactuable, en las mismas medidas del dibujo (480x270): [x, y, ancho, alto]
+type Rect = [number, number, number, number];
+const puerta = (x: number): Rect[] => [[x - 4, 45, 58, 90], [x - 6, 42, 62, 5]];
+const SILUETAS = {
+  sillon: [[24, 198, 68, 22], [20, 214, 76, 22], [15, 206, 12, 30], [90, 206, 12, 30], [30, 202, 17, 14], [68, 202, 17, 14], [22, 236, 4, 5], [90, 236, 4, 5]] as Rect[],
+  ascensor: [[206, 50, 68, 85]] as Rect[],
+  escalera: [[377, 70, 100, 65]] as Rect[],
+  puerta101: puerta(85),
+  puerta102: puerta(225),
+  terraza: puerta(375),
+  conserje: [] as Rect[], // usa el dibujo del personaje
+};
+export type Silueta = keyof typeof SILUETAS;
+
+// contorno amarillo que sigue la forma del objeto, como en el nivel 1
+export function marcar(s: Phaser.Scene, id: Silueta): Phaser.GameObjects.Image {
+  const clave = `hotel-silueta-${id}`;
+  if (!s.textures.exists(clave)) {
+    const t = s.textures.createCanvas(clave, 960, 540)!, c = t.context;
+    for (const [x, y, w, h] of SILUETAS[id]) c.fillRect(x * 2, y * 2, w * 2, h * 2);
+    // partes redondeadas: el indicador del ascensor y el arco de la escalera
+    const arco = id === 'ascensor' ? [240, 50, 16, 10] : id === 'escalera' ? [427, 70, 50, 24] : undefined;
+    if (arco) { const [x, y, rx, ry] = arco; c.beginPath(); c.ellipse(x * 2, y * 2, rx * 2, ry * 2, 0, 0, Math.PI * 2); c.fill(); }
+    if (id === 'conserje') {
+      const img = s.textures.get('mozo-idle-down-0').getSourceImage() as HTMLCanvasElement;
+      const w = img.width * 2.4, h = img.height * 2.4;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(img, 230 - w * 0.5, 290 - h * 0.96, w, h);
+    }
+    t.refresh();
+  }
+  const borde = s.add.image(-4, -4, contorno(s, clave)).setOrigin(0).setDepth(1.5);
+  // al conserje lo tapa el mostrador
+  if (id === 'conserje') borde.setCrop(0, 0, borde.width, 252);
+  return borde;
 }

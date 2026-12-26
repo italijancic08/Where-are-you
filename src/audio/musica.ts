@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { audio } from './sonidos';
+import { audio, pausa } from './sonidos';
 
 // Música de fondo de un nivel, en bucle.
 // Se apaga de a poco al pasar de nivel con irA() y se corta al salir de la escena.
@@ -9,13 +9,16 @@ export function musica(escena: Phaser.Scene, ruta: string, volumen: number) {
   const pista = new Audio(ruta);
   pista.loop = true;
   pista.volume = volumen;
-  const tocar = () => { if (audio.activo && !document.hidden) void pista.play().catch(() => {}); };
+  const tocar = () => { if (audio.activo && !pausa.activa && !document.hidden) void pista.play().catch(() => {}); };
   const visibilidad = () => { if (document.hidden) pista.pause(); else tocar(); };
   const desvanecer = (ms: number) => { escena.tweens.add({ targets: pista, volume: 0, duration: ms }); };
   // si el navegador bloquea el sonido, arranca con el primer toque o tecla
   addEventListener('pointerdown', tocar);
   addEventListener('keydown', tocar);
   document.addEventListener('visibilitychange', visibilidad);
+  const frenar = () => pista.pause();
+  escena.events.on('pause', frenar);
+  escena.events.on('resume', tocar);
   escena.events.once('salida', desvanecer);
   escena.events.once('shutdown', () => {
     pista.pause();
@@ -23,6 +26,8 @@ export function musica(escena: Phaser.Scene, ruta: string, volumen: number) {
     removeEventListener('keydown', tocar);
     document.removeEventListener('visibilitychange', visibilidad);
     escena.events.off('salida', desvanecer);
+    escena.events.off('pause', frenar);
+    escena.events.off('resume', tocar);
   });
   tocar();
   return Object.assign(

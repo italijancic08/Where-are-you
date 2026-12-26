@@ -57,12 +57,12 @@ export function crearInterfaz(s: Phaser.Scene) {
   // marco amarillo + etiqueta "E  Examinar"
   const marca = s.add.graphics().setDepth(1500);
   const aviso = s.add.container(0, 0).setDepth(1600).setVisible(false);
-  const avisar = (r?: Zona, texto = '', alTocar?: () => void) => {
+  const avisar = (r?: Zona, texto = '', alTocar?: () => void, conMarco = true) => {
     marca.clear();
     aviso.removeAll(true).setVisible(!!r);
     if (!r) return;
     const [x, y, w, h] = r;
-    marca.lineStyle(3, 0xffe38a).strokeRoundedRect(x - 4, y - 4, w + 8, h + 8, 6);
+    if (conMarco) marca.lineStyle(3, 0xffe38a).strokeRoundedRect(x - 4, y - 4, w + 8, h + 8, 6);
     const t = s.add.text(42, 9, texto, letra(15, '#ffffff', true));
     const ancho = t.width + 56;
     const f = panel(s.add.graphics(), 0, 0, ancho, 36);

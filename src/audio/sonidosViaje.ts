@@ -1,9 +1,9 @@
 // @ts-nocheck
 // Sonidos del nivel 2: ciudad, motor, otros autos y música
-import { audio } from './sonidos';
+import { audio, pausa } from './sonidos';
 
 export function sonidosViaje(conMusica = true) {
-  if (!audio.activo) return { actualizar: () => {}, desvanecer: (_ms) => {}, apagar: () => {} };
+  if (!audio.activo) return { actualizar: () => {}, desvanecer: (_ms) => {}, apagar: () => {}, pausar: () => {}, seguir: () => {} };
   const VOL_MUSICA = 0.6; // subir o bajar la canción (0 a 1)
   const musica = conMusica ? new Audio('assets/audio/i-ran.mp3') : { loop: true, volume: 0, play: () => Promise.resolve(), pause: () => {} };
   musica.loop = true;
@@ -78,14 +78,14 @@ export function sonidosViaje(conMusica = true) {
   };
 
   const despertar = () => {
-    if (document.hidden) return;
-    void ac.resume();
+    if (document.hidden || pausa.activa || !audio.activo) return;
+    void ac.resume().catch(() => {});
     void musica.play().catch(() => {});
   };
   addEventListener('pointerdown', despertar);
   addEventListener('keydown', despertar);
   const visibilidad = () => {
-    if (document.hidden) { musica.pause(); void ac.suspend(); } else despertar();
+    if (document.hidden) { musica.pause(); void ac.suspend().catch(() => {}); } else despertar();
   };
   document.addEventListener('visibilitychange', visibilidad);
   despertar();
@@ -144,5 +144,6 @@ export function sonidosViaje(conMusica = true) {
     document.removeEventListener('visibilitychange', visibilidad);
     void ac.close();
   };
-  return { actualizar, desvanecer, apagar };
+  const pausar = () => { musica.pause(); void ac.suspend().catch(() => {}); };
+  return { actualizar, desvanecer, apagar, pausar, seguir: despertar };
 }

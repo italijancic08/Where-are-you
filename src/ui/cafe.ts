@@ -104,14 +104,8 @@ function fondo({ c, r, o, l }: Pincel) {
   for (const x of [730, 800]) {
     r(0xfff1e6, x, 44, 58, 68);
     for (const [i, n] of [0x7a3b85, 0xc2508a, 0xf8a35f, 0x1d5f86].entries()) r(n, x + 5, 49 + i * 14, 48, 14, false);
-    o(0xffe08a, x + 29, 82, 9); r(0x1d5f86, x + 5, 91, 48, 16, false); r(0xfff1e6, x + 27, 44, 4, 68, false);
+    r(0xfff1e6, x + 27, 44, 4, 68, false);
   }
-  // pizarra
-  r(0x7a4a3c, 460, 88, 90, 48); r(0x233a34, 465, 93, 80, 38, false);
-  for (const [y, w] of [[99, 54], [108, 68], [117, 46], [124, 60]]) r(0xfff1e6, 471, y, w, 2, false);
-  // corcho con fotos
-  r(0x7a4a3c, 612, 88, 100, 48); r(0xc79a68, 617, 93, 90, 38, false);
-  [[622, 97, -1], [644, 100, 1], [678, 96, -1]].forEach(([x, y]) => { r(0xfff1e6, x, y, 18, 24); r(0x8a8690, x + 2, y + 2, 14, 15, false); o(0xd8283c, x + 9, y, 3); });
   // alfombra central, felpudos y puertas
   r(0x8a2f52, 640, 250, 170, 210); r(0xc2508a, 650, 260, 150, 190, false); r(0xff8fbc, 660, 270, 130, 170, false); r(0xc2508a, 668, 278, 114, 154, false);
   r(0xa9674a, 148, 298, 19, 96, false); r(0x6b3a5c, 172, 312, 40, 68);
@@ -179,12 +173,27 @@ export function dibujarCafe(s: Phaser.Scene): void {
   textura(s, 'n3-fondo', MUNDO, 540, fondo);
   s.add.image(0, 0, 'n3-fondo').setOrigin(0).setDepth(0);
 
+  // pizarra y corcho
+  mueble(s, 'n3-pizarra', 458, 86, 94, 52, 1, ({ r }) => {
+    r(0x7a4a3c, 460, 88, 90, 48); r(0x233a34, 465, 93, 80, 38, false);
+    for (const [y, w] of [[99, 54], [108, 68], [117, 46], [124, 60]]) r(0xfff1e6, 471, y, w, 2, false);
+  });
+  mueble(s, 'n3-corcho', 610, 86, 104, 52, 1, ({ r, o }) => {
+    r(0x7a4a3c, 612, 88, 100, 48); r(0xc79a68, 617, 93, 90, 38, false);
+    [[622, 97, -1], [644, 100, 1], [678, 96, -1]].forEach(([x, y]) => { r(0xfff1e6, x, y, 18, 24); r(0x8a8690, x + 2, y + 2, 14, 15, false); o(0xd8283c, x + 9, y, 3); });
+  });
   // barra
-  mueble(s, 'n3-barra', 190, 168, 270, 92, 256, ({ r, o }) => {
+  mueble(s, 'n3-barra', 190, 168, 270, 92, 256, ({ c, r, o }) => {
     r(0x7a4a3c, 200, 214, 240, 42); for (let x = 212; x < 430; x += 38) r(0x8f5c40, x, 222, 26, 28);
     r(0xff5fa2, 194, 198, 252, 18); r(0xff8fbc, 196, 200, 248, 5, false);
     r(0xd9d6d6, 204, 170, 46, 36); r(0x3a3742, 210, 180, 34, 14); o(0xff5fa2, 217, 175, 3); o(0x6fe0e0, 228, 175, 3); r(0xfff1e6, 222, 196, 10, 8);
-    o(0xcfeff2, 408, 194, 22, 18, true); r(0xe8a35a, 396, 194, 24, 9); o(0xff5fa2, 408, 191, 5); r(0xfff1e6, 384, 204, 48, 5);
+    // torta en un solo plato, tapada con campana de vidrio
+    o(0xfff1e6, 408, 199, 27, 5, true);
+    r(0xe8a35a, 394, 186, 28, 12); r(0xfff1e6, 394, 191, 28, 3, false); r(0xff8fbc, 394, 183, 28, 5); o(0xd8283c, 408, 181, 3, 3, true);
+    c.beginPath(); c.ellipse(408, 198, 23, 24, 0, Math.PI, Math.PI * 2);
+    c.fillStyle = 'rgba(207,239,242,0.35)'; c.fill(); c.strokeStyle = '#241226'; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.ellipse(408, 196, 17, 18, 0, Math.PI * 1.1, Math.PI * 1.35); c.strokeStyle = '#ffffff'; c.stroke();
+    o(0xfff1e6, 408, 173, 4, 3, true);
     for (const x of [268, 368]) { r(0xfff1e6, x, 196, 12, 11); o(0x6b4434, x + 6, 197, 4, 2); }
   });
   for (const [i, x] of [235, 315, 395].entries())
@@ -214,15 +223,42 @@ export function dibujarCafe(s: Phaser.Scene): void {
     });
   mesa('n3-mesa1', 530, 270, ({ r }) => { for (const [dx, n] of [[-14, 0xff8fbc], [8, 0xf2a65a]]) { r(n, 530 + dx, 250, 9, 16); r(0x6fe0e0, 533 + dx, 241, 2, 10, false); } });
   mesa('n3-mesa2', 530, 420, ({ r }) => { r(0xd9d6d6, 518, 404, 14, 14); r(0x6fe0e0, 538, 412, 14, 6); });
-  mesa('n3-mesa3', 725, 350, ({ r, o }) => { r(0x3f8a52, 712, 330, 2, 14, false); o(0xd8283c, 713, 329, 5, 5, true); r(0xfff1e6, 726, 340, 13, 11); o(0x6b4434, 732, 341, 5, 2); o(0xfff1e6, 732, 352, 11, 4, true); });
+  mesa('n3-mesa3', 725, 350, ({ c, r, o, l }) => {
+    // florero con rosa
+    l(0x3f8a52, 2, 713, 340, 713, 327); o(0xd8283c, 713, 325, 5, 5, true); r(0x6fe0e0, 709, 337, 9, 12);
+    // taza apoyada en su plato
+    o(0xfff1e6, 735, 348, 13, 5, true);
+    l(0x241226, 5, 741, 339, 746, 340, 745, 345, 740, 346); l(0xfff1e6, 2, 741, 339, 746, 340, 745, 345, 740, 346);
+    c.beginPath(); c.moveTo(728, 336); c.lineTo(742, 336); c.lineTo(740, 347); c.quadraticCurveTo(735, 350, 730, 347); c.closePath();
+    c.fillStyle = '#fff1e6'; c.fill(); c.strokeStyle = '#241226'; c.lineWidth = 2; c.stroke();
+    o(0xfff1e6, 735, 336, 7, 3, true); o(0x6b4434, 735, 336, 5, 2);
+  });
 
   // sillón con gato
-  mueble(s, 'n3-sillon', 180, 416, 190, 80, 488, ({ r, o, l }) => {
+  mueble(s, 'n3-sillon', 180, 416, 190, 80, 488, ({ r }) => {
     r(0x8a2f52, 190, 430, 170, 30); for (let x = 196; x < 350; x += 42) r(0xa83a64, x, 434, 36, 22);
     r(0xc2508a, 190, 458, 170, 22); r(0x8a2f52, 182, 444, 14, 40); r(0x8a2f52, 354, 444, 14, 40);
-    o(0xf2a65a, 300, 461, 20, 10, true); o(0xf2a65a, 281, 456, 9, 9, true);
-    l(0x241226, 2, 274, 450, 276, 443, 281, 448); l(0x241226, 2, 283, 448, 288, 443, 288, 451);
-    l(0x241226, 1, 275, 456, 279, 457); l(0x241226, 1, 283, 457, 287, 456); l(0xd9823c, 5, 316, 465, 304, 472, 290, 470);
+  });
+  // gato dormido hecho un ovillo
+  mueble(s, 'n3-gato', 258, 430, 80, 50, 489, ({ o, l }) => {
+    o(0x241226, 303, 472, 30, 5, false, 0.3);
+    o(0xf2a65a, 307, 460, 23, 13, true);                                   // cuerpo
+    for (const x of [303, 312, 321]) l(0xc96f2e, 3, x, 449, x + 3, 457);    // rayas
+    l(0x241226, 9, 328, 463, 321, 472, 303, 473, 290, 470);                 // cola (borde)
+    l(0xf2a65a, 6, 328, 463, 321, 472, 303, 473, 291, 470);
+    l(0xfff1e6, 6, 295, 471, 289, 470);                                     // punta blanca
+    for (const [a, b, d] of [[272, 447, -1], [292, 447, 1]]) {              // orejas
+      const punta = a + d * 1;
+      l(0x241226, 9, a - 3, b + 5, punta, b - 5, a + 5, b + 4);
+      l(0xf2a65a, 5, a - 2, b + 5, punta, b - 2, a + 4, b + 4);
+      o(0xff8fbc, a + 1, b + 1, 2);
+    }
+    o(0xf2a65a, 283, 458, 14, 12, true);                                    // cabeza
+    for (const x of [279, 283, 287]) l(0xc96f2e, 2, x, 447, x, 452);
+    o(0xfff1e6, 283, 464, 8, 5);                                            // hocico
+    l(0x241226, 2, 273, 457, 276, 459, 279, 457); l(0x241226, 2, 287, 457, 290, 459, 293, 457); // ojos cerrados
+    o(0xd8607a, 283, 461, 2, 1.5); l(0x241226, 1, 280, 464, 281.5, 465, 283, 463, 284.5, 465, 286, 464);
+    for (const d of [-1, 1]) { l(0xfff1e6, 1, 283 + d * 9, 463, 283 + d * 18, 461); l(0xfff1e6, 1, 283 + d * 9, 465, 283 + d * 17, 467); }
   });
   // rocola
   mueble(s, 'n3-rocola', 851, 82, 88, 136, 214, ({ c, r, o, l }) => {
@@ -345,7 +381,7 @@ export function animarCafe(s: Phaser.Scene): void {
   }
   const brillo = s.add.circle(895, 118, 1.5, 0xfff1e6).setDepth(215);
   s.tweens.addCounter({ from: 0, to: Math.PI * 2, duration: 1800, repeat: -1, onUpdate: (t) => brillo.setPosition(895 + Math.cos(t.getValue()!) * 11, 128 + Math.sin(t.getValue()!) * 11) });
-  subir(304, 445, 'z', '#ffffff', 1500);
+  subir(286, 438, 'z', '#ffffff', 1500);
   // olas y reflejos
   for (let i = 0; i < 16; i++) {
     const ola = s.add.rectangle(1020 + ((i * 131) % 640), 118 + ((i * 17) % 34), 22, 2, 0x9fe8e8).setDepth(1);

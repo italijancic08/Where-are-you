@@ -8,6 +8,8 @@ import { MENSAJES, RESPUESTA } from '../dialogs/mensajes';
 import { crearCelular } from '../ui/celular';
 import { contorno, dibujarCasa } from '../ui/casa';
 import { irA, presentar } from '../ui/transicion';
+import { iluminarCasa } from '../ui/luz';
+import { activarPausa } from '../ui/pausa';
 import { mostrarCarta } from '../ui/carta';
 import { tutorial } from '../ui/tutorial';
 import { letra, panel, retrato, ROSA } from '../ui/tema';
@@ -51,6 +53,8 @@ export class Nivel1 extends Phaser.Scene {
     this.llaves = false; this.enElCelular = true; this.recoge = 0; this.cosa = undefined; this.tocarCarta = undefined; this.borde = undefined; this.ayudaPendiente = false; this.dir = 'down';
     guardar({ ...cargar(), nivel: 1 });
     dibujarCasa(this);
+    iluminarCasa(this);
+    activarPausa(this);
     for (const [anim, n] of [['idle', 2], ['walk', 4], ['pick', 4]] as const)
       for (const d of ['down', 'up', 'left', 'right']) for (let i = 0; i < n; i++) {
         const k = `zoe-${anim}-${d}-${i}`;

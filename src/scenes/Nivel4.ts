@@ -8,6 +8,8 @@ import { cargar, guardar } from '../save/guardado';
 import { letra, panel, retrato, ROSA } from '../ui/tema';
 import { dibujarTerraza } from '../ui/terraza';
 import { irA, presentar } from '../ui/transicion';
+import { iluminarFinal } from '../ui/luz';
+import { activarPausa } from '../ui/pausa';
 
 type Momento = 'llegada' | 'charla' | 'pregunta' | 'abrazo' | 'no';
 const suave = (n: number) => { const k = Phaser.Math.Clamp(n, 0, 1); return k * k * (3 - 2 * k); };
@@ -43,6 +45,8 @@ export class Nivel4 extends Phaser.Scene {
     if (this.textures.exists('terraza')) this.textures.remove('terraza');
     this.lienzo = this.textures.createCanvas('terraza', ANCHO, ALTO)!;
     this.add.image(0, 0, 'terraza').setOrigin(0);
+    iluminarFinal(this);
+    activarPausa(this, 830, 40);
 
     // cuadro de diálogo arriba, para no tapar a los personajes
     const fondo = panel(this.add.graphics(), 180, 14, 600, 118);
@@ -57,7 +61,6 @@ export class Nivel4 extends Phaser.Scene {
     for (const t of ['E', 'ENTER', 'SPACE']) teclado.on(`keydown-${t}`, (e: KeyboardEvent) => { if (!e.repeat) this.avanzar(); });
     teclado.on('keydown-S', () => this.responder(true));
     teclado.on('keydown-N', () => this.responder(false));
-    teclado.on('keydown-ESC', () => irA(this, 'Menu', 1200));
 
     // franjas de cine y globito de emoción
     this.barras = [0, ALTO - 34].map((y) => this.add.rectangle(0, y, ANCHO, 34, 0x000000).setOrigin(0).setDepth(5));
@@ -66,7 +69,6 @@ export class Nivel4 extends Phaser.Scene {
 
     // la canción viene sonando desde el viaje; si no, arranca acá
     cancionFinal.empezar();
-    this.input.keyboard!.on('keydown-ESC', () => cancionFinal.parar(1200));
     this.events.once('shutdown', () => {
       this.apagarComica?.();
       teclado.removeAllListeners();

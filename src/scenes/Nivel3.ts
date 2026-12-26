@@ -12,24 +12,28 @@ import { mostrarCarta } from '../ui/carta';
 import { letra, panel } from '../ui/tema';
 import { crearInterfaz, Linea, Zona } from '../ui/dialogo';
 import { animarCafe, dibujarCafe, MUNDO } from '../ui/cafe';
+import { contorno } from '../ui/casa';
+import { iluminarCafe } from '../ui/luz';
+import { activarPausa } from '../ui/pausa';
 
-type Cosa = { id: string; r: Zona; accion: string; alcance?: number; agacha?: boolean };
+// r: zona de alcance; marco: contorno amarillo, ajustado al dibujo
+type Cosa = { id: string; r: Zona; marco: Zona; accion: string; alcance?: number; agacha?: boolean };
 const COSAS: Cosa[] = [
-  { id: 'mozo', r: [196, 176, 248, 80], accion: 'Hablar con el mozo', alcance: 52 },
-  { id: 'cano', r: [1436, 248, 48, 96], accion: 'Hablar con Cano' },
-  { id: 'mesa3', r: [680, 325, 90, 45], accion: 'Revisar la mesa', agacha: true },
-  { id: 'palmera', r: [1232, 300, 66, 52], accion: 'Revisar la palmera', agacha: true },
-  { id: 'rocola', r: [857, 120, 66, 94], accion: 'Mirar la rocola' },
-  { id: 'pizarra', r: [460, 88, 90, 70], accion: 'Leer la pizarra' },
-  { id: 'corcho', r: [612, 88, 100, 70], accion: 'Ver las fotos' },
-  { id: 'gato', r: [272, 444, 48, 28], accion: 'Acariciar al gato', agacha: true, alcance: 46 },
-  { id: 'mesa1', r: [485, 245, 90, 45], accion: 'Examinar' },
-  { id: 'mesa2', r: [485, 395, 90, 45], accion: 'Examinar' },
-  { id: 'flamenco', r: [936, 180, 36, 78], accion: 'Examinar' },
-  { id: 'catalejo', r: [1390, 176, 52, 52], accion: 'Usar el catalejo' },
-  { id: 'tabla', r: [1452, 372, 62, 96], accion: 'Examinar' },
-  { id: 'sombrilla', r: [1310, 430, 60, 45], accion: 'Sentir la brisa' },
-  { id: 'moto', r: [12, 208, 132, 86], accion: 'Mirar la moto' },
+  { id: 'mozo', r: [196, 176, 248, 80], marco: [298, 112, 46, 86], accion: 'Hablar con el mozo', alcance: 52 },
+  { id: 'cano', r: [1436, 248, 48, 96], marco: [1436, 236, 48, 106], accion: 'Hablar con Cano' },
+  { id: 'mesa3', r: [680, 325, 90, 45], marco: [668, 320, 114, 56], accion: 'Revisar la mesa', agacha: true },
+  { id: 'palmera', r: [1232, 300, 66, 52], marco: [1224, 286, 82, 66], accion: 'Revisar la palmera', agacha: true },
+  { id: 'rocola', r: [857, 120, 66, 94], marco: [855, 86, 80, 128], accion: 'Mirar la rocola' },
+  { id: 'pizarra', r: [460, 88, 90, 70], marco: [460, 88, 90, 48], accion: 'Leer la pizarra' },
+  { id: 'corcho', r: [612, 88, 100, 70], marco: [612, 88, 100, 48], accion: 'Ver las fotos' },
+  { id: 'gato', r: [272, 444, 48, 28], marco: [268, 440, 66, 36], accion: 'Acariciar al gato', agacha: true, alcance: 46 },
+  { id: 'mesa1', r: [485, 245, 90, 45], marco: [473, 240, 114, 56], accion: 'Examinar' },
+  { id: 'mesa2', r: [485, 395, 90, 45], marco: [473, 390, 114, 56], accion: 'Examinar' },
+  { id: 'flamenco', r: [936, 180, 36, 78], marco: [944, 176, 36, 82], accion: 'Examinar' },
+  { id: 'catalejo', r: [1390, 176, 52, 52], marco: [1391, 172, 50, 56], accion: 'Usar el catalejo' },
+  { id: 'tabla', r: [1452, 372, 62, 96], marco: [1454, 370, 62, 98], accion: 'Examinar' },
+  { id: 'sombrilla', r: [1310, 430, 60, 45], marco: [1284, 360, 112, 118], accion: 'Sentir la brisa' },
+  { id: 'moto', r: [12, 208, 132, 86], marco: [10, 208, 128, 84], accion: 'Mirar la moto' },
 ];
 // zonas caminables: vereda, puerta, salón, puerta y terraza
 const PISOS: Zona[] = [[80, 200, 60, 282], [126, 318, 70, 66], [180, 156, 794, 330], [950, 314, 82, 70], [1018, 196, 488, 302]];
@@ -41,6 +45,11 @@ const SOLIDOS: Zona[] = [
   [1085, 290, 50, 24], [1105, 440, 50, 24], [1315, 450, 50, 24], [1230, 318, 70, 36],
   [1388, 208, 50, 22], [1450, 440, 66, 30], [10, 262, 136, 32], [80, 458, 48, 24], [1444, 328, 32, 24],
 ];
+// dibujo al que sigue el contorno de cada cosa (mozo, Cano, moto y palmera van aparte)
+const DIBUJOS: Record<string, string> = {
+  mesa1: 'n3-mesa1', mesa2: 'n3-mesa2', mesa3: 'n3-mesa3', rocola: 'n3-rocola', pizarra: 'n3-pizarra', corcho: 'n3-corcho',
+  gato: 'n3-gato', flamenco: 'n3-flamenco', catalejo: 'n3-catalejo', tabla: 'n3-tablas', sombrilla: 'n3-sombrilla3',
+};
 const dentro = (x: number, y: number, [a, b, w, h]: Zona) => x >= a && x <= a + w && y >= b && y <= b + h;
 
 export class Nivel3 extends Phaser.Scene {
@@ -51,6 +60,7 @@ export class Nivel3 extends Phaser.Scene {
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
   private ui!: ReturnType<typeof crearInterfaz>;
   private cosa?: Cosa;
+  private borde?: Phaser.GameObjects.Image;
   private hablado = false;
   private foto = false;
   private final = false;
@@ -67,11 +77,13 @@ export class Nivel3 extends Phaser.Scene {
 
   create() {
     this.hablado = this.foto = this.final = this.ocupado = false;
-    this.recoge = 0; this.tema = 0; this.miroRocola = false; this.dir = 'right'; this.cosa = undefined; this.tocarFoto = undefined;
+    this.recoge = 0; this.tema = 0; this.miroRocola = false; this.dir = 'right'; this.cosa = undefined; this.borde = undefined; this.tocarFoto = undefined;
     guardar({ ...cargar(), nivel: 3 });
 
     dibujarCafe(this);
     animarCafe(this);
+    iluminarCafe(this);
+    activarPausa(this);
     // la canción del café se apaga al salir del nivel
     this.cancion = musica(this, TXT.ROCOLA[0].ruta, 0.5);
 
@@ -235,6 +247,54 @@ export class Nivel3 extends Phaser.Scene {
     piezas.forEach((o) => o.setScrollFactor(0).setDepth(2300));
   }
 
+  // imagen agrandada en su propia textura, para que el contorno no quede más grueso
+  private agrandar(img: Phaser.GameObjects.Image) {
+    const clave = `${img.texture.key}-x${img.scaleX}`;
+    if (!this.textures.exists(clave)) {
+      const t = this.textures.createCanvas(clave, Math.round(img.displayWidth), Math.round(img.displayHeight))!;
+      t.context.imageSmoothingEnabled = false;
+      t.context.drawImage(img.texture.getSourceImage() as HTMLCanvasElement, 0, 0, t.width, t.height);
+      t.refresh();
+    }
+    return clave;
+  }
+
+  // la palmera son dos dibujos (tronco y copa): se juntan en uno solo
+  private palmeraEntera() {
+    const clave = 'n3-palmera-entera';
+    if (!this.textures.exists(clave)) {
+      const t = this.textures.createCanvas(clave, 180, 234)!;
+      const dibujo = (k: string) => this.textures.get(k).getSourceImage() as HTMLCanvasElement;
+      t.context.drawImage(dibujo('n3-palmera'), 35, 62);
+      t.context.drawImage(dibujo('n3-copa'), 0, 0);
+      t.refresh();
+    }
+    return clave;
+  }
+
+  // contorno amarillo sobre la silueta de lo que está cerca, como en el nivel 1
+  private contornear() {
+    const id = this.cosa?.id;
+    const copa = this.children.list.find((o) => (o as Phaser.GameObjects.Image).texture?.key === 'n3-copa') as Phaser.GameObjects.Image;
+    // la copa se queda quieta mientras está marcada, así coincide con el contorno
+    for (const t of this.tweens.getTweensOf(copa)) if (id === 'palmera') { t.pause(); copa.setAngle(0); } else if (t.isPaused()) t.resume();
+    if (!id) { this.borde?.destroy(); this.borde = undefined; return; }
+
+    let clave: string, x: number, y: number;
+    const img = id === 'mozo' ? this.mozo : id === 'cano' ? this.cano
+      : this.children.list.find((o) => (o as Phaser.GameObjects.Image).texture?.key === (id === 'moto' ? 'n3-moto' : DIBUJOS[id])) as Phaser.GameObjects.Image;
+    if (id === 'palmera') [clave, x, y] = [this.palmeraEntera(), 1175, 128];
+    else {
+      const esquina = img.getTopLeft();
+      [clave, x, y] = [img.scaleX === 1 ? img.texture.key : this.agrandar(img), Math.round(esquina.x!), Math.round(esquina.y!)];
+    }
+    const borde = contorno(this, clave);
+    this.borde ??= this.add.image(0, 0, borde).setOrigin(0).setDepth(1500);
+    this.borde.setTexture(borde).setPosition(x - 4, y - 4).setCrop();
+    // al mozo lo tapa la barra de la cintura para abajo
+    if (id === 'mozo') this.borde.setCrop(0, 0, this.borde.width, 198 - this.borde.y);
+  }
+
   update(time: number, dt: number) {
     const t = this.teclas;
     if ([t.E, t.ENTER, t.SPACE].map((k) => Phaser.Input.Keyboard.JustDown(k)).some(Boolean) && !this.final) this.accion();
@@ -247,7 +307,7 @@ export class Nivel3 extends Phaser.Scene {
       this.cosa = cerca;
       const texto = cerca?.id === 'moto' && this.foto ? 'Ir al Hotel Aurora'
         : cerca?.id === 'rocola' && this.miroRocola ? 'Cambiar la canción' : cerca?.accion;
-      this.ui.avisar(cerca?.r, texto, () => this.accion());
+      this.ui.avisar(cerca?.marco, texto, () => this.accion(), false);
     }
 
     let dx = 0, dy = 0;
@@ -279,5 +339,6 @@ export class Nivel3 extends Phaser.Scene {
     this.sombra.setPosition(this.zoe.x, this.zoe.y).setDepth(this.zoe.y - 1);
     for (const [quien, p] of [['mozo', this.mozo], ['cano', this.cano]] as const)
       p.setTexture(`${quien}-idle-${p.getData('mira') ?? 'down'}-${Math.floor(time / 650) % 2}`);
+    this.contornear();
   }
 }

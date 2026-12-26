@@ -2,6 +2,8 @@ let ctx: AudioContext | undefined;
 // "Sonido: no" se recuerda al pasar por el viaje (nivel 2), que es otra página
 const mudo = (): boolean => { try { return sessionStorage.getItem('mudo') === '1'; } catch { return false; } };
 let activo = !mudo();
+// mientras está en pausa, ningún tema puede volver a arrancar solo
+export const pausa = { activa: false };
 export const audio = {
   get activo() { return activo; },
   set activo(valor: boolean) {
