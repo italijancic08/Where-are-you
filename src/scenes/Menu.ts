@@ -4,6 +4,7 @@ import { cargar, guardar, Partida } from '../save/guardado';
 import { fondoMenu } from '../ui/fondoMenu';
 import { audio, tecla } from '../audio/sonidos';
 import { cancionFinal } from '../audio/cancion';
+import { musica } from '../audio/musica';
 import { mostrarCarta } from '../ui/carta';
 import { CARTAS } from '../dialogs/cartas';
 import { cara, letra, Quien } from '../ui/tema';
@@ -15,10 +16,10 @@ const NIVELES = [
   { nombre: 'Camino al Hotel Aurora', escena: 'Nivel4Viaje' },
 ];
 const GENTE: [Quien, string, string][] = [
-  ['zoe', 'Zoe', 'La que busca.'],
-  ['val', 'Valen', 'El que se esconde.'],
-  ['cano', 'Cano', 'El amigo que guarda secretos.'],
-  ['mozo', 'Mozo', 'Sabe más de lo que dice.'],
+  ['zoe', 'Zoe', ''],
+  ['val', 'Valen', ''],
+  ['cano', 'Cano', ''],
+  ['mozo', 'Mozo', ''],
 ];
 type Opcion = { texto: string; detalle?: string; icono?: string; accion?: () => void };
 
@@ -29,11 +30,13 @@ export class Menu extends Phaser.Scene {
   private elegido = 0;
   private vista = 'inicio';
   private carta?: () => void;
+  private cancion!: ReturnType<typeof musica>;
 
   constructor() { super('Menu'); }
 
   create() {
     cancionFinal.parar();
+    this.cancion = musica(this, 'assets/audio/hungry-like-the-wolf.mp3', 0.5);
     this.carta = undefined;
     this.piezas = [];
     this.pintar = fondoMenu(this);
@@ -145,7 +148,7 @@ export class Menu extends Phaser.Scene {
       });
     } else {
       opciones = [
-        { texto: `Sonido: ${audio.activo ? 'sí' : 'no'}`, icono: '🔊', accion: () => { audio.activo = !audio.activo; this.mostrar('ajustes'); } },
+        { texto: `Sonido: ${audio.activo ? 'sí' : 'no'}`, icono: '🔊', accion: () => { audio.activo = !audio.activo; this.cancion.actualizar(); this.mostrar('ajustes'); } },
         { texto: 'Pantalla completa (F)', icono: '⛶', accion: () => this.scale.toggleFullscreen() },
         volver,
       ];

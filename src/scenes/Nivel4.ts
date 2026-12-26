@@ -71,7 +71,7 @@ export class Nivel4 extends Phaser.Scene {
       this.input.removeAllListeners();
     });
     this.cameras.main.fadeIn(900, 18, 10, 36);
-    presentar(this, 'Nivel 4', 'Juntos');
+    presentar(this, 'Capitulo 4', 'Juntos');
   }
 
   private pasarA(momento: Momento) { this.momento = momento; this.desde = 0; }

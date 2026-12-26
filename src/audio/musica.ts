@@ -3,13 +3,13 @@ import { audio } from './sonidos';
 
 // Música de fondo de un nivel, en bucle.
 // Se apaga de a poco al pasar de nivel con irA() y se corta al salir de la escena.
-// Devuelve una función para subir o bajar el volumen de a poco; con .cambiar(ruta) pone otro tema.
+// Devuelve una función para subir o bajar el volumen de a poco; con .cambiar(ruta) pone otro tema
+// y con .actualizar() la corta o la reanuda según la opción de sonido.
 export function musica(escena: Phaser.Scene, ruta: string, volumen: number) {
-  if (!audio.activo) return Object.assign((_destino: number, _ms: number) => {}, { cambiar: (_ruta: string) => {} });
   const pista = new Audio(ruta);
   pista.loop = true;
   pista.volume = volumen;
-  const tocar = () => { if (!document.hidden) void pista.play().catch(() => {}); };
+  const tocar = () => { if (audio.activo && !document.hidden) void pista.play().catch(() => {}); };
   const visibilidad = () => { if (document.hidden) pista.pause(); else tocar(); };
   const desvanecer = (ms: number) => { escena.tweens.add({ targets: pista, volume: 0, duration: ms }); };
   // si el navegador bloquea el sonido, arranca con el primer toque o tecla
@@ -27,6 +27,9 @@ export function musica(escena: Phaser.Scene, ruta: string, volumen: number) {
   tocar();
   return Object.assign(
     (destino: number, ms: number) => { escena.tweens.add({ targets: pista, volume: destino, duration: ms }); },
-    { cambiar: (otra: string) => { pista.src = otra; tocar(); } },
+    {
+      cambiar: (otra: string) => { pista.src = otra; tocar(); },
+      actualizar: () => { if (audio.activo) tocar(); else pista.pause(); },
+    },
   );
 }

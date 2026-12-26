@@ -89,7 +89,7 @@ export class Nivel3 extends Phaser.Scene {
 
     this.cameras.main.setBounds(0, 0, MUNDO, ALTO).startFollow(this.zoe, true, 0.1, 1);
     this.cameras.main.fadeIn(700, 27, 16, 53);
-    presentar(this, 'Nivel 3', 'La sorpresa');
+    presentar(this, 'Capitulo 3', 'La sorpresa');
 
     this.ui = crearInterfaz(this);
     this.ui.objetivo('Preguntá por Valen en el café');

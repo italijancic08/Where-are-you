@@ -73,7 +73,7 @@ export class Nivel1 extends Phaser.Scene {
     const objetivo = this.children.list.slice(desde) as unknown as Phaser.GameObjects.Components.Visible[];
     objetivo.forEach((o) => o.setVisible(false));
     this.cameras.main.fadeIn(600, 18, 10, 36);
-    presentar(this, 'Nivel 1', 'La búsqueda');
+    presentar(this, 'Capitulo 1', 'La búsqueda');
 
     // cuadro de diálogo con retrato
     const fondo = panel(this.add.graphics(), 20, 372, 920, 154);
