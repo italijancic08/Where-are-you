@@ -23,12 +23,12 @@ if(hay(i,j)){if(!hay(i,j-1)||!hay(i-1,j)||!hay(i+1,j))rim.push([i,j])}
 else if(hay(i-1,j)||hay(i+1,j)||hay(i,j-1)||hay(i,j+1))borde.push([i,j])}
 rim.forEach(([i,j])=>R(i,j,1,1,'#ffc4a866'));borde.forEach(([i,j])=>R(i,j,1,1,O));c=antes;return v}
 
-const piernas=(k,s,paso=0)=>{T(34,68,10,33-s,94-Math.max(0,paso),7,k);T(46,68,10,47+s,94-Math.max(0,-paso),7,k);
+const piernas=(k,s,paso=0)=>{R(31,68,18,6,k);T(34,68,10,33-s,94-Math.max(0,paso),7,k);T(46,68,10,47+s,94-Math.max(0,-paso),7,k);
 R(28-s,93-Math.max(0,paso),10,4,'#f4f2fa');R(43+s,93-Math.max(0,-paso),10,4,'#f4f2fa')};
 
 function valenFrente(t,gesto){return figura('val',()=>{
 const baja=gesto=='triste'?5:0,h=gesto=='triste'?2:0;
-piernas('#b8b2a4',0);R(39,72,2,22,'#938d80');
+piernas('#b8b2a4',0);R(39,71,2,3,'#938d80');
 T(40,41,28,40,70,21,'#26252e');T(40,41,8,40,52,1,'#f4f1ea');L(36,42,40,53,2,'#16151c');L(44,42,40,53,2,'#16151c');R(29,68,22,3,'#3a2c28');
 R(36,35,8,7,SOMBRA);
 E(40,23+h,13,14,PIEL);E(27,25+h,2,3,SOMBRA);E(53,25+h,2,3,SOMBRA);
@@ -64,7 +64,7 @@ R(36,by+12,8,2,'#d8407a');E(34,61+baja,3,3,PIEL);E(46,61+baja,3,3,PIEL)})}
 // de espaldas: quien = 'zoe' o 'val'; lado inclina la cabeza, abraza acerca un brazo
 function espalda(nombre,quien,t,paso=0,lado=0,abraza=0){return figura(nombre,()=>{
 const z=quien=='zoe',piel=z?'#c99070':PIEL,ropa=z?'#f4f2fa':'#26252e',h=lado*4;
-piernas(z?'#5b84b8':'#b8b2a4',0,paso);R(39,70,2,23,z?'#3f638f':'#938d80');
+piernas(z?'#5b84b8':'#b8b2a4',0,paso);R(39,70,2,4,z?'#3f638f':'#938d80');
 T(40,41,z?22:29,40,68,z?17:22,ropa);if(z)T(40,62,17,40,72,22,'#5b84b8');else R(30,66,20,3,'#16151c');
 for(const s of[-1,1]){const junta=abraza==s;L(40+s*(z?11:13),44,40+s*(junta?22:15),junta?57:66,z?5:7,ropa);E(40+s*(junta?22:15),junta?57:69,2,3,piel)}
 R(36,35,8,7,piel);E(40+h,23,13,14,z?'#1d1418':piel);
