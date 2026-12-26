@@ -4,7 +4,7 @@ import { audio } from './sonidos';
 
 export function sonidosViaje(conMusica = true) {
   if (!audio.activo) return { actualizar: () => {}, desvanecer: (_ms) => {}, apagar: () => {} };
-  const VOL_MUSICA = 0.55; // subir o bajar la canción (0 a 1)
+  const VOL_MUSICA = 0.6; // subir o bajar la canción (0 a 1)
   const musica = conMusica ? new Audio('assets/audio/i-ran.mp3') : { loop: true, volume: 0, play: () => Promise.resolve(), pause: () => {} };
   musica.loop = true;
   musica.volume = VOL_MUSICA;

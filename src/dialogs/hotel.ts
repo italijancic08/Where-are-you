@@ -2,16 +2,16 @@
 import type { Linea } from '../ui/dialogo';
 
 const C = 'Conserje';
-export const ENTRADA: Linea[] = [['zoe', 'El Hotel Aurora... Valen tiene que estar por acá.']];
+export const ENTRADA: Linea[] = [['zoe', 'Valen tiene que estar por acá...']];
 export const CONSERJE: Linea[] = [
-  ['zoe', 'Hola, busco a Valen.'],
-  ['mozo', '¿Zoe? Te estaba esperando. El ascensor “casualmente” no anda hoy.', C],
-  ['mozo', 'Subí por la escalera. Y prestá atención al piso, que alguien lo dejó hecho un jardín.', C],
+  ['zoe', 'Hola, busco a un chico alto con barba, lo viste?'],
+  ['mozo', 'Hola, Te estaba esperando arriba. El ascensor no esta andando por las dudas.', C],
+  ['mozo', 'Subí por la escalera para llegar a la azotea.', C],
 ];
-export const CONSERJE_OTRA: Linea[] = [['mozo', 'Por la escalera, a la derecha. ¡Dale, que se le marchitan las flores!', C]];
-export const ASCENSOR: Linea[] = [['zoe', '“Fuera de servicio por amor”. Muy gracioso, Valen.']];
-export const ESPERA: Linea[] = [['zoe', 'Primero pregunto en la recepción, no me voy a meter así nomás.']];
+export const CONSERJE_OTRA: Linea[] = [['mozo', 'Por la escalera, a la derecha.', C]];
+export const ASCENSOR: Linea[] = [['zoe', '“Fuera de servicio”.']];
+export const ESPERA: Linea[] = [['zoe', 'Primero pregunto en la recepción por las dudas.']];
 export const SILLON: Linea[] = [['zoe', 'Un sillón cómodo. Ahora no hay tiempo para sentarse.']];
-export const PASILLO: Linea[] = [['zoe', 'Pétalos... y tres puertas. Una tiene que dar a la terraza.']];
-export const PUERTA_101: Linea[] = [['zoe', 'Ronquidos. Definitivamente no es acá.']];
-export const PUERTA_102: Linea[] = [['zoe', 'Cartel de “no molestar”. No molesto.']];
+export const PASILLO: Linea[] = [['zoe', 'Papelitos rojos... y tres puertas. Una tiene que dar a la terraza.']];
+export const PUERTA_101: Linea[] = [['zoe', 'Ronquidos. no creo que sea acá.']];
+export const PUERTA_102: Linea[] = [['zoe', 'Cartel de “no molestar”. mhh...']];

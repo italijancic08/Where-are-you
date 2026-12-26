@@ -7,7 +7,7 @@ export const MENSAJES: string[] = [
 export const RESPUESTA = 'Bueno, ya voy, te amoo.';
 // Pantallas de texto de la introducción (antes del nivel 1).
 export const INTRO: string[] = [
-  'Una tarde cualquiera en Bahía Neón...',
-  'Zoe estaba tranquila en casa, sin saber\nque alguien le preparaba una sorpresa.',
-  'Hasta que sonó su celular.',
+  'Un juego hecho con amor...',
+  'Para el amor de mi vida.',
+  'Espero que lo disfrutes 🤍.',
 ];

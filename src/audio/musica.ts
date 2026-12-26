@@ -3,9 +3,9 @@ import { audio } from './sonidos';
 
 // Música de fondo de un nivel, en bucle.
 // Se apaga de a poco al pasar de nivel con irA() y se corta al salir de la escena.
-// Devuelve una función para subir o bajar el volumen de a poco.
-export function musica(escena: Phaser.Scene, ruta: string, volumen: number): (destino: number, ms: number) => void {
-  if (!audio.activo) return () => {};
+// Devuelve una función para subir o bajar el volumen de a poco; con .cambiar(ruta) pone otro tema.
+export function musica(escena: Phaser.Scene, ruta: string, volumen: number) {
+  if (!audio.activo) return Object.assign((_destino: number, _ms: number) => {}, { cambiar: (_ruta: string) => {} });
   const pista = new Audio(ruta);
   pista.loop = true;
   pista.volume = volumen;
@@ -25,5 +25,8 @@ export function musica(escena: Phaser.Scene, ruta: string, volumen: number): (de
     escena.events.off('salida', desvanecer);
   });
   tocar();
-  return (destino, ms) => { escena.tweens.add({ targets: pista, volume: destino, duration: ms }); };
+  return Object.assign(
+    (destino: number, ms: number) => { escena.tweens.add({ targets: pista, volume: destino, duration: ms }); },
+    { cambiar: (otra: string) => { pista.src = otra; tocar(); } },
+  );
 }

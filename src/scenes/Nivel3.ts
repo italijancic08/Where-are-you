@@ -8,6 +8,7 @@ import { notificacion, paso as sonidoPaso } from '../audio/sonidos';
 import { boton } from '../controls/boton';
 import { musica } from '../audio/musica';
 import { irA, presentar } from '../ui/transicion';
+import { mostrarCarta } from '../ui/carta';
 import { letra, panel } from '../ui/tema';
 import { crearInterfaz, Linea, Zona } from '../ui/dialogo';
 import { animarCafe, dibujarCafe, MUNDO } from '../ui/cafe';
@@ -56,6 +57,9 @@ export class Nivel3 extends Phaser.Scene {
   private ocupado = false;
   private recoge = 0;
   private dir = 'right';
+  private cancion!: ReturnType<typeof musica>;
+  private tema = 0;
+  private miroRocola = false;
   private tocarFoto?: () => void;
 
   constructor() { super('Nivel3'); }
@@ -63,13 +67,13 @@ export class Nivel3 extends Phaser.Scene {
 
   create() {
     this.hablado = this.foto = this.final = this.ocupado = false;
-    this.recoge = 0; this.dir = 'right'; this.cosa = undefined; this.tocarFoto = undefined;
+    this.recoge = 0; this.tema = 0; this.miroRocola = false; this.dir = 'right'; this.cosa = undefined; this.tocarFoto = undefined;
     guardar({ ...cargar(), nivel: 3 });
 
     dibujarCafe(this);
     animarCafe(this);
     // la canción del café se apaga al salir del nivel
-    musica(this, 'assets/audio/searching.mp3', 0.5);
+    this.cancion = musica(this, TXT.ROCOLA[0].ruta, 0.5);
 
     for (const [anim, n] of [['idle', 2], ['walk', 4], ['pick', 4]] as const)
       for (const d of ['down', 'up', 'left', 'right']) for (let i = 0; i < n; i++) this.textura('zoe', d, anim, i);
@@ -101,12 +105,18 @@ export class Nivel3 extends Phaser.Scene {
 
   private carta(n: number, donde: string) {
     const p = cargar();
-    if (p.cartas.includes(n)) { this.ui.decir([['zoe', `Acá estaba esta carta:\n${CARTAS[n]}`]]); return; }
-    p.cartas.push(n);
-    guardar(p);
-    notificacion();
-    this.ui.contarCartas(p.cartas.length);
-    this.ui.decir([['zoe', `${donde}\n${CARTAS[n]}`]]);
+    const nueva = !p.cartas.includes(n);
+    if (nueva) {
+      p.cartas.push(n);
+      guardar(p);
+      notificacion();
+    }
+    this.ocupado = true;
+    this.tocarFoto = mostrarCarta(this, n, CARTAS[n], nueva ? donde : 'Acá estaba esta carta', () => {
+      this.tocarFoto = undefined;
+      this.ocupado = false;
+      this.ui.contarCartas(p.cartas.length);
+    });
   }
 
   private accion() {
@@ -126,7 +136,7 @@ export class Nivel3 extends Phaser.Scene {
       this.mirar(this.mozo);
       if (this.foto) this.ui.decir(TXT.MOZO_FIN);
       else if (this.hablado) this.ui.decir(TXT.MOZO_OTRA);
-      else this.ui.decir(TXT.MOZO, () => { this.hablado = true; if (!this.foto) this.ui.objetivo('Buscá a Cano en la terraza'); });
+      else this.ui.decir(TXT.MOZO, () => { this.hablado = true; if (!this.foto) this.ui.objetivo('Buscá al chico en la terraza'); });
     } else if (id === 'cano') {
       this.mirar(this.cano);
       if (this.foto) this.ui.decir(TXT.CANO_OTRA);
@@ -137,7 +147,19 @@ export class Nivel3 extends Phaser.Scene {
     } else if (id === 'mesa3') this.carta(3, 'Debajo del platito había un sobre...');
     else if (id === 'palmera') this.carta(4, 'Atada a la palmera había otra carta...');
     else if (id === 'moto') this.salir();
-    else this.ui.decir(TXT.EXAMINAR[id]);
+    else if (id === 'rocola' && this.miroRocola) this.cambiarTema();
+    else {
+      if (id === 'rocola') this.miroRocola = true;
+      this.ui.decir(TXT.EXAMINAR[id]);
+    }
+  }
+
+  // desde la segunda vez, la rocola alterna entre los dos temas
+  private cambiarTema() {
+    this.tema = (this.tema + 1) % TXT.ROCOLA.length;
+    this.cancion.cambiar(TXT.ROCOLA[this.tema].ruta);
+    notificacion();
+    this.ui.decir([TXT.ROCOLA[this.tema].linea]);
   }
 
   // Zoe y el personaje se miran
@@ -200,7 +222,7 @@ export class Nivel3 extends Phaser.Scene {
       this.add.graphics().fillStyle(0x120a24, 0.8).fillRect(0, 0, ANCHO, ALTO),
       panel(this.add.graphics(), 220, 130, 520, 290),
       this.add.text(ANCHO / 2, 190, `Te ${faltan === 1 ? 'falta 1 carta' : `faltan ${faltan} cartas`} de amor`, letra(24, '#ffe38a', true)).setOrigin(0.5),
-      this.add.text(ANCHO / 2, 232, '¿Subís igual a la terraza?', letra(18)).setOrigin(0.5),
+      this.add.text(ANCHO / 2, 232, '¿Te vas igual?', letra(18)).setOrigin(0.5),
     ];
     const cerrar = () => {
       piezas.forEach((o) => o.destroy());
@@ -223,7 +245,8 @@ export class Nivel3 extends Phaser.Scene {
     const cerca = libre ? COSAS.filter((c) => lejos(c) < (c.alcance ?? 36)).sort((a, b) => lejos(a) - lejos(b))[0] : undefined;
     if (cerca !== this.cosa) {
       this.cosa = cerca;
-      const texto = cerca?.id === 'moto' && this.foto ? 'Ir al Hotel Aurora' : cerca?.accion;
+      const texto = cerca?.id === 'moto' && this.foto ? 'Ir al Hotel Aurora'
+        : cerca?.id === 'rocola' && this.miroRocola ? 'Cambiar la canción' : cerca?.accion;
       this.ui.avisar(cerca?.r, texto, () => this.accion());
     }
 

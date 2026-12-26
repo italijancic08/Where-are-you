@@ -6,6 +6,7 @@ import { guardar, cargar } from '../save/guardado';
 import { crearCelular } from '../ui/celular';
 import { letra } from '../ui/tema';
 import { irA, presentar } from '../ui/transicion';
+import { tutorial } from '../ui/tutorial';
 import { crearViaje } from '../ui/viaje';
 
 // botones en pantalla para celular: x, y, símbolo
@@ -24,7 +25,7 @@ export class Nivel2 extends Phaser.Scene {
   protected hotel = false;
   protected numero = 2;
   protected nombre = 'El viaje';
-  protected mensaje = '¿Dónde estás? rapidoo';
+  protected mensaje = 'Donde estás? rapidoo';
   protected siguiente = 'Nivel3';
 
   constructor(clave = 'Nivel2') { super(clave); }
@@ -56,6 +57,9 @@ export class Nivel2 extends Phaser.Scene {
       }
     }
     this.input.on('pointerdown', () => this.entrar());
+    const destino = this.hotel ? 'Hotel Aurora' : 'Café Flamingo';
+    const controles = this.tactil ? '▲ acelerar   ▼ frenar   ◀ ▶ doblar' : 'W acelerar   S frenar   A D doblar';
+    tutorial(this, `Seguí el GPS hasta el ${destino}\n${controles}`, () => this.viaje.sonido.acelera, 9000);
 
     this.sonidos = sonidosViaje(!this.hotel);
     const desvanecer = (ms: number) => this.sonidos.desvanecer(ms);
@@ -88,7 +92,8 @@ export class Nivel2 extends Phaser.Scene {
       b: t.DOWN.isDown || t.S.isDown || this.apretado('b'),
     });
     this.lienzo.refresh();
-    this.aviso.setText(this.viaje.aviso).setVisible(!!this.viaje.aviso);
+    // el cartel del centro queda solo para la llegada
+    this.aviso.setText(this.viaje.aviso).setVisible(this.viaje.llego);
     this.sonidos.actualizar(dt, this.viaje.sonido);
   }
 }

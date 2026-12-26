@@ -71,7 +71,7 @@ export class Nivel4 extends Phaser.Scene {
       this.input.removeAllListeners();
     });
     this.cameras.main.fadeIn(900, 18, 10, 36);
-    presentar(this, 'Nivel 4', 'Por fin juntos');
+    presentar(this, 'Nivel 4', 'Juntos');
   }
 
   private pasarA(momento: Momento) { this.momento = momento; this.desde = 0; }
@@ -146,6 +146,7 @@ export class Nivel4 extends Phaser.Scene {
 
   // texto final después del abrazo
   private cierre() {
+    guardar({ ...cargar(), fin: true });
     const cartas = cargar().cartas.length;
     const piezas = [
       panel(this.add.graphics(), 200, 16, 560, cartas === 4 ? 138 : 114, ROSA),
@@ -178,51 +179,40 @@ export class Nivel4 extends Phaser.Scene {
     }
     const llegando = this.momento === 'llegada';
     const abrazando = this.momento === 'abrazo';
-    const paso = abrazando ? suave(d / 2.5) : 0;
     const deEspaldas = llegando && d < 8.8;
 
     // expresiones de cada uno según el momento
-    let valen: TXT.Gesto = 'normal', zoe: TXT.Gesto = 'normal', emocion = '', sobreValen = true;
+    let valen: TXT.Gesto = 'normal', emocion = '', sobreValen = true;
     if (llegando) {
-      if (d > 8 && d < 8.8) { zoe = 'nervioso'; emocion = '...'; sobreValen = false; }
-      else if (d >= 8.8) { valen = 'sorpresa'; zoe = 'feliz'; emocion = '!'; }
+      if (d > 8 && d < 8.8) { emocion = '...'; sobreValen = false; }
+      else if (d >= 8.8) { valen = 'sorpresa'; emocion = '!'; }
     } else if (this.momento === 'charla') {
-      [, valen, zoe] = TXT.SALUDO[this.linea];
+      [, valen] = TXT.SALUDO[this.linea];
     } else if (this.momento === 'pregunta') {
       valen = (['nervioso', 'triste', 'triste'] as const)[this.noes];
-      zoe = this.noes ? 'feliz' : 'sorpresa';
     } else if (abrazando) {
       valen = d < 1.5 ? 'sorpresa' : 'enamorado';
-      zoe = d < 2.5 ? 'enamorado' : 'feliz';
       if (d < 2) emocion = '♥';
     } else {
       valen = 'triste';
-      zoe = 'sorpresa';
       emocion = '💔';
     }
 
-    const zx = llegando ? -40 + 170 * Phaser.Math.Clamp((d - 3) / 5, 0, 1) : 130 + 33 * paso;
-    const vx = 200 - 13 * paso;
-    // la cámara se acerca en la charla y la pregunta, y se aleja después del abrazo
-    const zoom = llegando ? 0 : abrazando ? 0.3 * suave(d / 2.5) * (1 - suave((d - 5) / 3))
-      : 0.25 * (this.momento === 'charla' && this.linea === 0 ? suave(d / 2) : 1);
+    // la cámara se acerca de a poco cuando empiezan a hablar
+    const zoom = llegando ? 0 : this.momento === 'charla' && this.linea === 0 ? suave(d / 2) : 1;
 
     dibujarTerraza(this.lienzo.getContext(), {
-      t: this.reloj, zx, vx, zoom, deEspaldas,
-      camina: (llegando && d > 3 && d < 8) || (abrazando && d < 2.5),
-      abrazo: abrazando ? suave((d - 2.5) / 1.2) : 0,
-      corazones: abrazando ? d - 3.5 : 0,
-      fuegos: abrazando ? d - 4 : 0,
-      ramo: !deEspaldas && !abrazando,
-      gestoValen: valen,
-      gestoZoe: zoe,
+      t: this.reloj, zoom, deEspaldas, gesto: valen,
+      entrada: llegando ? suave((d - 3) / 5) : 1,
+      camina: (llegando && d > 3 && d < 8) || (abrazando && d < 1.6),
+      cerca: abrazando ? suave(d / 1.8) : 0,
+      juntos: abrazando ? suave((d - 1.8) / 1.4) : 0,
+      fiesta: abrazando ? d - 3.5 : 0,
     });
 
-    // globito sobre la cabeza de quien reacciona (se calcula con el mismo zoom que la cámara)
-    const z = 1 + 1.2 * zoom;
-    const sx = 3 * (160 + ((sobreValen ? vx : zx) - 160 - 14 * zoom) * z);
-    this.burbuja.setVisible(!!emocion).setText(emocion)
-      .setPosition(sx + (sobreValen ? 80 : -80), 3 * (120 - 70 * z) - 30 + Math.sin(this.reloj * 4) * 4);
+    // globito junto a quien reacciona (desaparece en el plano de los dos juntos)
+    this.burbuja.setVisible(!!emocion && !(abrazando && d > 1.8)).setText(emocion)
+      .setPosition(sobreValen ? 680 : 230, (sobreValen ? 220 : 280) + Math.sin(this.reloj * 4) * 4);
     this.lienzo.refresh();
   }
 }

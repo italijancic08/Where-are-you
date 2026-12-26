@@ -8,6 +8,8 @@ import { MENSAJES, RESPUESTA } from '../dialogs/mensajes';
 import { crearCelular } from '../ui/celular';
 import { dibujarCasa } from '../ui/casa';
 import { irA, presentar } from '../ui/transicion';
+import { mostrarCarta } from '../ui/carta';
+import { tutorial } from '../ui/tutorial';
 import { letra, panel, retrato, ROSA } from '../ui/tema';
 
 // x, y, ancho y alto de lo que ocupa cada cosa
@@ -18,7 +20,7 @@ const COSAS: Cosa[] = [
   { r: [430, 105, 120, 50], accion: 'Examinar', texto: 'Apuntes y la compu. Las llaves no.' },
   { r: [180, 330, 62, 130], accion: 'Revisar el sofá', texto: '¡Las llaves! Estaban entre los almohadones.', llaves: true },
   { r: [290, 370, 100, 55], accion: 'Examinar', texto: 'Un vaso y el control remoto. Nada de llaves.' },
-  { r: [740, 265, 55, 85], accion: 'Abrir la heladera', texto: 'No, Zoe. No guardaste las llaves en la heladera.' },
+  { r: [740, 265, 55, 85], accion: 'Abrir la heladera', texto: 'No, Zoe. Valen no va a poner las llaves en la heladera... Creo...' },
   { r: [740, 360, 55, 120], accion: 'Revisar la mesada', texto: 'Platos, café... las llaves no.' },
   { r: [575, 440, 40, 40], accion: 'Mirar la maceta', texto: 'Debajo de la maceta hay algo escondido.', carta: 2 },
   { r: [445, 488, 70, 14], accion: 'Salir a la calle', puerta: true },
@@ -39,11 +41,14 @@ export class Nivel1 extends Phaser.Scene {
   private enElCelular = true;
   private recoge = 0;
   private dir = 'down';
+  private tocarCarta?: () => void;
+  private ayudaPendiente = false;
 
   constructor() { super('Nivel1'); }
 
   create() {
-    this.llaves = false; this.enElCelular = true; this.recoge = 0; this.cosa = undefined; this.dir = 'down';
+    this.llaves = false; this.enElCelular = true; this.recoge = 0; this.cosa = undefined; this.tocarCarta = undefined; this.ayudaPendiente = false; this.dir = 'down';
+    guardar({ ...cargar(), nivel: 1 });
     dibujarCasa(this);
     for (const [anim, n] of [['idle', 2], ['walk', 4], ['pick', 4]] as const)
       for (const d of ['down', 'up', 'left', 'right']) for (let i = 0; i < n; i++) {
@@ -84,7 +89,8 @@ export class Nivel1 extends Phaser.Scene {
     this.mensajes(() => {
       this.enElCelular = false;
       objetivo.forEach((o) => o.setVisible(true));
-      this.decir('¿Dónde estarán las llaves? (Flechas o WASD, o mantené el dedo hacia donde querés ir)');
+      this.decir('¿Dónde estarán las llaves?');
+      this.ayudaPendiente = true;
     });
   }
 
@@ -95,14 +101,11 @@ export class Nivel1 extends Phaser.Scene {
       this.time.delayedCall(1200 + i * 2200, () => { enviar(m, 'Valen'); notificacion(); });
     });
     this.time.delayedCall(1200 + MENSAJES.length * 2200, () => {
-      const responderTexto = this.add.text(24, 500, 'Enter o clic para responder', {
-        ...letra(18), backgroundColor: '#000000aa', padding: { x: 12, y: 8 },
-      }).setDepth(30);
       let respondido = false;
+      tutorial(this, 'Enter o clic para responder', () => respondido, 0);
       const responder = () => {
         if (respondido) return;
         respondido = true;
-        responderTexto.destroy();
         escribir(RESPUESTA, 'Zoe', () => {
           this.time.delayedCall(1800, () => { limpiar(); listo(); });
         });
@@ -132,6 +135,7 @@ export class Nivel1 extends Phaser.Scene {
   }
 
   private accion() {
+    if (this.tocarCarta) { this.tocarCarta(); return; }
     if (this.caja.visible) { this.caja.setVisible(false); return; }
     const c = this.cosa;
     if (!c || this.recoge > 0) return;
@@ -145,16 +149,19 @@ export class Nivel1 extends Phaser.Scene {
     this.recoge = 700;
     let texto = c.texto!;
     if (c.llaves) {
-      if (this.llaves) texto = 'Ya tengo las llaves.'; else notificacion();
+      if (this.llaves) texto = 'Ya tengo las llaves...'; else notificacion();
       this.llaves = true;
       this.meta.setText('Salí a la calle por la puerta');
     }
     if (c.carta) {
       const p = cargar();
       if (!p.cartas.includes(c.carta)) { p.cartas.push(c.carta); guardar(p); notificacion(); }
-      texto += `\n${CARTAS[c.carta]}`;
     }
-    this.time.delayedCall(700, () => this.decir(texto));
+    const n = c.carta;
+    this.time.delayedCall(700, () => {
+      if (!n) { this.decir(texto); return; }
+      this.tocarCarta = mostrarCarta(this, n, CARTAS[n], texto, () => { this.tocarCarta = undefined; });
+    });
   }
 
   update(time: number, dt: number) {
@@ -162,7 +169,13 @@ export class Nivel1 extends Phaser.Scene {
     const apretada = [t.E, t.ENTER, t.SPACE].map((k) => Phaser.Input.Keyboard.JustDown(k)).some(Boolean);
     if (this.enElCelular) return;
     if (apretada) this.accion();
-    const libreUI = !this.caja.visible && this.recoge <= 0;
+    const libreUI = !this.caja.visible && this.recoge <= 0 && !this.tocarCarta;
+    // la ayuda para moverse aparece cuando se cierra el primer diálogo
+    if (this.ayudaPendiente && !this.caja.visible) {
+      this.ayudaPendiente = false;
+      const x0 = this.zoe.x, y0 = this.zoe.y;
+      tutorial(this, 'Movete con WASD', () => Math.hypot(this.zoe.x - x0, this.zoe.y - y0) > 30);
+    }
     const { x, y } = this.zoe;
     const lejos = ({ r: [a, b, w, h] }: Cosa) => Math.hypot(x - Phaser.Math.Clamp(x, a, a + w), y - Phaser.Math.Clamp(y, b, b + h));
     const cerca = libreUI ? COSAS.filter((c) => c.accion && lejos(c) < 34).sort((a, b) => lejos(a) - lejos(b))[0] : undefined;

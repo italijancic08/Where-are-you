@@ -6,6 +6,7 @@ import { notificacion, paso as sonidoPaso } from '../audio/sonidos';
 import * as TXT from '../dialogs/hotel';
 import { cargar } from '../save/guardado';
 import { crearInterfaz, Zona } from '../ui/dialogo';
+import { crearCelular } from '../ui/celular';
 import { letra } from '../ui/tema';
 import { irA, presentar } from '../ui/transicion';
 
@@ -23,6 +24,7 @@ export class Nivel4Hotel extends Phaser.Scene {
   private hablado = false;
   private saliendo = false;
   private dir = 'up';
+  private enElCelular = false;
 
   constructor() { super('Nivel4Hotel'); }
 
@@ -49,10 +51,27 @@ export class Nivel4Hotel extends Phaser.Scene {
 
     this.ui = crearInterfaz(this);
     this.ui.contarCartas(cargar().cartas.length);
-    this.ui.objetivo(lobby ? 'Encontrá a Valen: preguntá en recepción' : 'Seguí los pétalos hasta la terraza');
+    this.ui.objetivo(lobby ? 'Encontrá a Valen: preguntá en recepción' : 'Seguí los papelitos hasta la terraza');
     this.teclas = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,E,ENTER,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
-    this.ui.decir(lobby ? TXT.ENTRADA : TXT.PASILLO);
+    this.enElCelular = lobby;
+    if (lobby) this.mensajear(); else this.ui.decir(TXT.PASILLO);
     presentar(this, 'Hotel Aurora', lobby ? 'Encontrá a Valen' : 'Último piso');
+  }
+
+  // al llegar, Zoe le escribe a Valen antes de ponerse a buscar
+  private mensajear() {
+    const k = 'zoe-phone-down-0';
+    if (!this.textures.exists(k)) this.textures.addCanvas(k, sprite('zoe', 'down', 'phone', 0))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.zoe.setTexture(k).setDepth(this.zoe.y / 100);
+    const { enviar, escribir, limpiar } = crearCelular(this);
+    this.time.delayedCall(2000, () => escribir('¿Dónde estás?', 'Zoe', () => {
+      this.time.delayedCall(1500, () => { enviar('Buscame', 'Valen'); notificacion(); });
+      this.time.delayedCall(4500, () => {
+        limpiar();
+        this.enElCelular = false;
+        this.ui.decir(TXT.ENTRADA);
+      });
+    }));
   }
 
   private textura(quien: string, d: string, anim: string, i: number) {
@@ -82,7 +101,7 @@ export class Nivel4Hotel extends Phaser.Scene {
     this.add.text(230, 292, 'RECEPCIÓN', letra(15, '#ffe9a0', true)).setOrigin(0.5);
     // ascensor
     g.fillStyle(0x8d929a).fillRect(420, 110, 120, 160).fillStyle(0x3a3742).fillRect(478, 110, 4, 160);
-    this.add.text(480, 180, 'FUERA DE\nSERVICIO ♥', { ...letra(13, '#1b1230', true), align: 'center', backgroundColor: '#fff1e6', padding: { x: 5, y: 4 } }).setOrigin(0.5);
+    this.add.text(480, 180, 'FUERA DE\nSERVICIO', { ...letra(13, '#1b1230', true), align: 'center', backgroundColor: '#fff1e6', padding: { x: 5, y: 4 } }).setOrigin(0.5);
     // escalera
     for (let i = 0; i < 7; i++) g.fillStyle(i % 2 ? 0x8c4a5c : 0xa85a6c).fillRect(770 + i * 8, 250 - i * 22, 160 - i * 16, 22);
     this.add.text(850, 225, '▲ TERRAZA', letra(16, '#ffe38a', true)).setOrigin(0.5);
@@ -131,7 +150,7 @@ export class Nivel4Hotel extends Phaser.Scene {
   update(time: number, dt: number) {
     const t = this.teclas;
     const apretada = [t.E, t.ENTER, t.SPACE].map((k) => Phaser.Input.Keyboard.JustDown(k)).some(Boolean);
-    if (this.saliendo) return;
+    if (this.saliendo || this.enElCelular) return;
     if (apretada) { if (this.ui.abierto) this.ui.avanzar(); else this.cosa?.usar(); }
 
     const libre = !this.ui.abierto;

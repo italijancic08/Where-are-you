@@ -8,7 +8,7 @@ export class Nivel4Viaje extends Nivel2 {
     this.hotel = true;
     this.numero = 4;
     this.nombre = 'Camino al Hotel Aurora';
-    this.mensaje = 'Ya falta poco... te dejé pistas en el hotel ✨';
+    this.mensaje = 'Yyyy?';
     this.siguiente = 'Nivel4Hotel';
   }
 
