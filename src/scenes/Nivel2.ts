@@ -66,7 +66,7 @@ export class Nivel2 extends Phaser.Scene {
     this.events.once('salida', desvanecer);
     this.events.once('shutdown', () => { this.events.off('salida', desvanecer); this.sonidos.apagar(); });
     this.cameras.main.fadeIn(600, 18, 10, 36);
-    presentar(this, `Capitulo ${this.numero}`, this.nombre);
+    presentar(this, `Capítulo ${this.numero}`, this.nombre);
   }
 
   private entrar() {

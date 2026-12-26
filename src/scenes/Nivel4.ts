@@ -29,7 +29,9 @@ export class Nivel4 extends Phaser.Scene {
 
   constructor() { super('Nivel4'); }
 
-  preload() { this.load.image('pista', 'assets/fotos/pista.png'); }
+  preload() {
+    for (const f of ['pista', 'foto2', 'foto3']) this.load.image(f, `assets/fotos/${f}.png`);
+  }
 
   create() {
     this.momento = 'llegada';
@@ -71,7 +73,7 @@ export class Nivel4 extends Phaser.Scene {
       this.input.removeAllListeners();
     });
     this.cameras.main.fadeIn(900, 18, 10, 36);
-    presentar(this, 'Capitulo 4', 'Juntos');
+    presentar(this, 'Capítulo 4', 'Juntos');
   }
 
   private pasarA(momento: Momento) { this.momento = momento; this.desde = 0; }
@@ -155,14 +157,21 @@ export class Nivel4 extends Phaser.Scene {
       this.add.text(ANCHO / 2, 130, cartas === 4 ? '¡Juntaste las 4 cartas de amor! 💌' : '', letra(15, '#ffe38a')).setOrigin(0.5),
     ];
     piezas.forEach((o) => { o.setAlpha(0).setDepth(10); this.tweens.add({ targets: o, alpha: 1, duration: 1200 }); });
-    // la foto de ustedes aparece como una polaroid
-    const foto = this.add.image(0, -12, 'pista');
-    foto.setScale(170 / foto.height);
-    const polaroid = this.add.container(815, ALTO + 160, [
-      this.add.rectangle(0, 0, foto.displayWidth + 18, 214, 0xfff1e6), foto,
-      this.add.text(0, 90, 'Nosotros ♥', { fontFamily: 'cursive', fontSize: '18px', color: '#3a2440', resolution: 2 }).setOrigin(0.5),
-    ]).setDepth(15).setAngle(12);
-    this.tweens.add({ targets: polaroid, y: 390, angle: 5, delay: 2500, duration: 900, ease: 'Back.out' });
+    // las fotos de ustedes aparecen de a una, como polaroids
+    const fotos = [
+      { clave: 'pista', x: 815, y: 390, angulo: 5 },
+      { clave: 'foto2', x: 145, y: 390, angulo: -6 },
+      { clave: 'foto3', x: 858, y: 165, angulo: -4 },
+    ];
+    fotos.forEach(({ clave, x, y, angulo }, i) => {
+      const foto = this.add.image(0, -12, clave);
+      foto.setScale(Math.min(170 / foto.width, 170 / foto.height)); // entra entera, sea vertical u horizontal
+      const polaroid = this.add.container(x, ALTO + 160, [
+        this.add.rectangle(0, 0, foto.displayWidth + 18, 214, 0xfff1e6), foto,
+        this.add.text(0, 90, 'Nosotros ♥', { fontFamily: 'cursive', fontSize: '18px', color: '#3a2440', resolution: 2 }).setOrigin(0.5),
+      ]).setDepth(15).setAngle(angulo + 7);
+      this.tweens.add({ targets: polaroid, y, angle: angulo, delay: 2500 + i * 900, duration: 900, ease: 'Back.out' });
+    });
     this.opcion(ANCHO / 2, 495, 'Volver al menú', 0.8, () => { cancionFinal.parar(2500); irA(this, 'Menu', 2500); });
   }
 

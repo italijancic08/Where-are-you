@@ -24,11 +24,10 @@ function fondo(p: Pincel) {
     l([0x3f6348, 0x4f7a52, 0x3f6348][i % 3], 2, x - 3, y - 4, x, y + 2, x + 3, y - 4);
   }
   for (let i = 0; i < 24; i++) flor(p, 12 + ((i * 53) % 126), 160 + ((i * 97) % 150), [0xff8fbc, 0xfff1e6, 0xc9a0ff][i % 3]);
-  // vereda, calle y auto
+  // vereda y calle
   r(0x8d7d9c, 838, 0, 40, 540, false); for (let y = 0; y < 540; y += 36) r(0x7d6e8c, 838, y, 40, 2, false);
   r(0x3c3358, 878, 0, 82, 540, false); r(0xfff1e6, 877, 0, 3, 540, false);
   for (let y = 20; y < 540; y += 60) r(0xd9a05a, 916, y, 5, 28, false);
-  r(0xd8608f, 893, 300, 50, 100); r(0x46286e, 900, 325, 36, 45);
 
   // muros, pared del fondo con empapelado y piso de tablas
   r(0x2a1830, 150, 26, 660, 478);
@@ -45,7 +44,7 @@ function fondo(p: Pincel) {
   for (const x of [200, 470]) {
     r(0xfff1e6, x, 46, 80, 54);
     for (const [i, n] of [0x7a3b85, 0xc2508a, 0xf8a35f].entries()) r(n, x + 5, 51 + i * 11, 70, 11, false);
-    o(0xffe08a, x + 40, 80, 9); r(0x46286e, x + 5, 80, 70, 15, false); r(0xfff1e6, x + 38, 46, 4, 54, false);
+    r(0x46286e, x + 5, 80, 70, 15, false); r(0xfff1e6, x + 38, 46, 4, 54, false);
     for (const lado of [0, 1]) {
       const cx = lado ? x + 80 : x, s = lado ? -1 : 1;
       c.beginPath(); c.moveTo(cx - s * 6, 44); c.lineTo(cx + s * 22, 44); c.quadraticCurveTo(cx + s * 4, 72, cx + s * 14, 104); c.lineTo(cx - s * 6, 104); c.closePath();
@@ -76,19 +75,25 @@ function fondo(p: Pincel) {
   for (let x = 612, i = 0; x < 795; x += 23, i++) for (let y = 40, j = 0; y < 228; y += 23, j++)
     r((i + j) % 2 ? 0x97a9d2 : 0x8798c0, x, y, Math.min(23, 795 - x), Math.min(23, 228 - y), false);
   r(0x7889b4, 612, 40, 183, 62, false); r(0xfff1e6, 612, 100, 183, 4, false);
-  // espejo y lavatorio
-  o(0xe8c36a, 650, 66, 19, 22, true); o(0xbfeaf4, 650, 66, 15, 18); l(0xfff1e6, 2, 642, 66, 652, 54);
-  caja(p, '#f4f4f8', 626, 92, 48, 24, 10); o(0xb8c8e0, 650, 100, 14, 5); r(0x9aa6b0, 647, 86, 6, 12);
-  r(0xff8fbc, 629, 118, 6, 12); r(0x6fe0e0, 665, 116, 6, 14);
-  // bañera con espuma y patito
-  caja(p, '#f4f4f8', 724, 52, 65, 124, 18); caja(p, '#8fd6f0', 731, 62, 51, 106, 14);
-  for (const [x, y, rad] of [[740, 76, 9], [754, 70, 11], [769, 77, 9], [748, 86, 7], [772, 154, 8], [760, 158, 6]]) o(0xfff1e6, x, y, rad);
-  o(0xffd23a, 757, 122, 11, 8, true); o(0xffd23a, 764, 112, 6, 6, true); r(0xf28a2a, 769, 112, 6, 3, false); o(0x241226, 765, 110, 1);
-  r(0x9aa6b0, 750, 46, 14, 10);
-  // inodoro, alfombrita y toalla
-  caja(p, '#f4f4f8', 626, 152, 34, 18, 4); o(0xf4f4f8, 643, 188, 17, 19, true); o(0xb8c8e0, 643, 189, 10, 12);
-  caja(p, '#ff8fbc', 686, 180, 34, 26, 8); for (let y = 186; y < 204; y += 7) r(0xfff1e6, 690, y, 26, 2, false);
-  r(0x9aa6b0, 682, 62, 30, 3); r(0x6fe0e0, 686, 64, 22, 32); r(0xfff1e6, 686, 84, 22, 4, false);
+  // espejo, lavatorio con pie y repisa, contra la pared del fondo
+  o(0xe8c36a, 646, 66, 17, 21, true); o(0xbfeaf4, 646, 66, 13, 17); l(0xfff1e6, 2, 639, 66, 649, 54);
+  o(0x241226, 646, 134, 20, 4, false, 0.25);
+  caja(p, '#f4f4f8', 640, 108, 12, 26, 3); caja(p, '#f4f4f8', 622, 92, 48, 20, 8); o(0xb8c8e0, 646, 99, 14, 4); r(0x9aa6b0, 643, 87, 6, 10);
+  r(0x6b3a3c, 667, 76, 18, 3); r(0xff8fbc, 669, 64, 5, 12); r(0x6fe0e0, 677, 62, 5, 14);
+  // inodoro contra la pared
+  o(0x241226, 696, 140, 18, 5, false, 0.25);
+  caja(p, '#f4f4f8', 679, 82, 34, 24, 4); r(0x9aa6b0, 692, 86, 8, 3);
+  caja(p, '#f4f4f8', 687, 124, 18, 16, 3); o(0xf4f4f8, 696, 120, 16, 15, true); o(0xb8c8e0, 696, 120, 9, 9);
+  // ducha y toalla colgadas en la pared
+  r(0x9aa6b0, 764, 56, 4, 46); r(0x9aa6b0, 752, 54, 16, 4); o(0x9aa6b0, 752, 60, 6, 4, true);
+  r(0x9aa6b0, 720, 62, 28, 3); r(0x6fe0e0, 723, 64, 22, 30); r(0xfff1e6, 723, 82, 22, 4, false);
+  // bañera apoyada contra la pared derecha
+  o(0x241226, 763, 222, 32, 5, false, 0.25);
+  caja(p, '#f4f4f8', 734, 108, 58, 114, 18); caja(p, '#8fd6f0', 741, 118, 44, 94, 14);
+  for (const [x, y, rad] of [[750, 130, 9], [763, 125, 10], [776, 132, 8], [757, 140, 6], [774, 202, 8], [762, 205, 6]]) o(0xfff1e6, x, y, rad);
+  o(0xffd23a, 761, 172, 11, 8, true); o(0xffd23a, 768, 162, 6, 6, true); r(0xf28a2a, 773, 162, 6, 3, false); o(0x241226, 769, 160, 1);
+  // alfombrita al lado de la bañera
+  caja(p, '#ff8fbc', 696, 174, 32, 26, 8); for (let y = 180; y < 196; y += 7) r(0xfff1e6, 700, y, 24, 2, false);
   // tabique del baño
   r(0x2a1830, 600, 40, 12, 200, false); r(0x2a1830, 600, 228, 195, 12, false);
 
@@ -118,6 +123,25 @@ function arbol(p: Pincel, x: number, y: number) {
     flor(p, x + Math.round(Math.cos(ang) * rad * 42), y - 18 + Math.round(Math.sin(ang) * rad * 30), i % 3 ? 0xf59ac0 : 0xfff1e6);
   }
   for (const [dx, dy] of [[-44, 60], [30, 64], [-12, 70], [46, 56]]) o(0xf59ac0, x + dx, y + dy, 3, 2);
+}
+
+// Contorno amarillo que sigue la silueta de un mueble (sin contar su sombra)
+export function contorno(s: Phaser.Scene, clave: string): string {
+  const k = `${clave}-borde`;
+  if (s.textures.exists(k)) return k;
+  const origen = s.textures.get(clave).getSourceImage() as HTMLCanvasElement;
+  const lienzo = () => { const l = document.createElement('canvas'); l.width = origen.width + 8; l.height = origen.height + 8; return l; };
+  const forma = lienzo(), f = forma.getContext('2d')!;
+  f.drawImage(origen, 4, 4);
+  const datos = f.getImageData(0, 0, forma.width, forma.height);
+  for (let i = 3; i < datos.data.length; i += 4) datos.data[i] = datos.data[i] > 180 ? 255 : 0;
+  f.putImageData(datos, 0, 0);
+  const t = s.textures.createCanvas(k, forma.width, forma.height)!, c = t.getContext();
+  for (let a = 0; a < 16; a++) c.drawImage(forma, Math.round(Math.cos((a * Math.PI) / 8) * 3), Math.round(Math.sin((a * Math.PI) / 8) * 3));
+  c.globalCompositeOperation = 'source-in'; c.fillStyle = '#ffe38a'; c.fillRect(0, 0, forma.width, forma.height);
+  c.globalCompositeOperation = 'destination-out'; c.drawImage(forma, 0, 0);
+  t.refresh().setFilter(Phaser.Textures.FilterMode.NEAREST);
+  return k;
 }
 
 export function dibujarCasa(s: Phaser.Scene): void {
@@ -201,20 +225,26 @@ export function dibujarCasa(s: Phaser.Scene): void {
     flor(p, 364, 352, 0xff5fa2); flor(p, 376, 356, 0xfff1e6); caja(p, '#6fe0e0', 362, 364, 13, 15, 5);
   });
 
-  poner('n1-heladera', 732, 226, 72, 132, 350, (p) => {
+  // heladera de perfil, derecha, con las puertas mirando a la izquierda (hacia la cocina)
+  poner('n1-heladera', 726, 242, 72, 114, 350, (p) => {
     const { r, o, l } = p;
-    o(0x241226, 768, 350, 33, 6, false, 0.25);
-    r(0x3a3742, 743, 344, 8, 8); r(0x3a3742, 784, 344, 8, 8);
-    caja(p, '#e4ebef', 738, 234, 59, 113, 9); r(0xc5d0d8, 784, 240, 9, 101, false); l(0x241226, 2, 738, 275, 797, 275);
-    r(0x9aa6b0, 744, 248, 4, 20); r(0x9aa6b0, 744, 283, 4, 30);
-    // imanes, notita y foto
-    r(0xffe38a, 757, 284, 19, 21); for (const y of [291, 296, 301]) r(0x8a6a30, 760, y, 13, 1, false); o(0xd8283c, 766, 285, 3);
-    r(0xfff1e6, 763, 310, 19, 23); r(0x6fb8b8, 766, 313, 13, 13, false); corazon(p, 772, 317, 0xff5fa2);
-    corazon(p, 762, 246, 0xd8283c); o(0x6fe0e0, 776, 254, 4, 4, true); o(0xf2a65a, 758, 262, 4, 4, true);
+    o(0x241226, 764, 348, 32, 5, false, 0.25);
+    r(0x3a3742, 745, 343, 8, 8); r(0x3a3742, 782, 343, 8, 8);
+    // manijas que sobresalen al frente
+    caja(p, '#7a8690', 733, 262, 7, 18, 2); caja(p, '#7a8690', 733, 292, 7, 28, 2);
+    // puertas: congelador arriba y heladera abajo
+    caja(p, '#f6fafc', 738, 248, 11, 36, 4); caja(p, '#f6fafc', 738, 286, 11, 60, 4);
+    // costado del mueble, con su tapa y la rejilla del motor
+    caja(p, '#dbe3e8', 748, 248, 45, 98, 4);
+    r(0xf6fafc, 750, 250, 41, 9, false); r(0xc5d0d8, 783, 259, 8, 85, false); l(0xc5d0d8, 1, 750, 260, 790, 260);
+    for (let y = 324; y < 340; y += 5) r(0x9aa6b0, 758, y, 24, 2, false);
+    // un par de imanes en el costado
+    corazon(p, 764, 276, 0xd8283c); o(0x6fe0e0, 776, 290, 3, 3, true);
   });
 
-  poner('n1-mesada', 734, 344, 68, 148, 480, (p) => {
+  poner('n1-mesada', 728, 344, 68, 148, 480, (p) => {
     const { r, o, l } = p;
+    p.c.translate(-4, 0); // que no se meta en la pared
     caja(p, '#5ea3a3', 740, 360, 55, 122, 4);
     for (const y of [398, 440]) { r(0x6fb8b8, 745, y, 22, 36); r(0xfff1e6, 760, y + 10, 3, 16, false); }
     caja(p, '#f0e6d8', 738, 356, 59, 124, 4); r(0xd8cbb8, 742, 360, 4, 116, false);
@@ -262,8 +292,8 @@ export function dibujarCasa(s: Phaser.Scene): void {
       s.tweens.add({ targets: t, y: y - 24, alpha: 0, duration: 1400, onComplete: () => t.destroy() });
     } });
   subir(304, 368, '~', 800, 4.3);
-  subir(768, 374, '~', 600, 4.9);
-  subir(755, 100, '○', 900, 0.6);
+  subir(764, 374, '~', 600, 4.9);
+  subir(763, 150, '○', 900, 0.6);
   // luz cálida
   for (const [x, y] of [[300, 180], [620, 340], [350, 400]])
     for (const rad of [90, 60, 32]) s.add.circle(x, y, rad, 0xffc070, 0.045).setDepth(5.5);

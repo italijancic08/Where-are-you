@@ -6,23 +6,23 @@ import { cargar, guardar } from '../save/guardado';
 import { notificacion, tecla } from '../audio/sonidos';
 import { MENSAJES, RESPUESTA } from '../dialogs/mensajes';
 import { crearCelular } from '../ui/celular';
-import { dibujarCasa } from '../ui/casa';
+import { contorno, dibujarCasa } from '../ui/casa';
 import { irA, presentar } from '../ui/transicion';
 import { mostrarCarta } from '../ui/carta';
 import { tutorial } from '../ui/tutorial';
 import { letra, panel, retrato, ROSA } from '../ui/tema';
 
 // x, y, ancho y alto de lo que ocupa cada cosa
-type Cosa = { r: [number, number, number, number]; accion?: string; texto?: string; carta?: number; llaves?: boolean; puerta?: boolean };
+type Cosa = { r: [number, number, number, number]; accion?: string; texto?: string; carta?: number; llaves?: boolean; puerta?: boolean; mueble?: string };
 const COSAS: Cosa[] = [
-  { r: [180, 120, 115, 140], accion: 'Revisar la cama', texto: 'Solo la almohada. Acá no están.' },
-  { r: [318, 100, 75, 55], accion: 'Abrir el ropero', texto: 'Entre la ropa había un sobre...', carta: 1 },
-  { r: [430, 105, 120, 50], accion: 'Examinar', texto: 'Apuntes y la compu. Las llaves no.' },
-  { r: [180, 330, 62, 130], accion: 'Revisar el sofá', texto: '¡Las llaves! Estaban entre los almohadones.', llaves: true },
-  { r: [290, 370, 100, 55], accion: 'Examinar', texto: 'Un vaso y el control remoto. Nada de llaves.' },
-  { r: [740, 265, 55, 85], accion: 'Abrir la heladera', texto: 'No, Zoe. Valen no va a poner las llaves en la heladera... Creo...' },
-  { r: [740, 360, 55, 120], accion: 'Revisar la mesada', texto: 'Platos, café... las llaves no.' },
-  { r: [575, 440, 40, 40], accion: 'Mirar la maceta', texto: 'Debajo de la maceta hay algo escondido.', carta: 2 },
+  { r: [180, 120, 115, 140], accion: 'Revisar la cama', texto: 'Solo la almohada. Acá no están.', mueble: 'n1-cama' },
+  { r: [318, 100, 75, 55], accion: 'Abrir el ropero', texto: 'Entre la ropa había un sobre...', carta: 1, mueble: 'n1-ropero' },
+  { r: [430, 105, 120, 50], accion: 'Examinar', texto: 'Apuntes y la compu. Las llaves no.', mueble: 'n1-escritorio' },
+  { r: [180, 330, 62, 130], accion: 'Revisar el sofá', texto: '¡Las llaves! Estaban entre los almohadones.', llaves: true, mueble: 'n1-sofa' },
+  { r: [290, 370, 100, 55], accion: 'Examinar', texto: 'Un vaso y el control remoto. Nada de llaves.', mueble: 'n1-mesa' },
+  { r: [734, 265, 55, 85], accion: 'Abrir la heladera', texto: 'No, Zoe. Valen no va a poner las llaves en la heladera... Creo...', mueble: 'n1-heladera' },
+  { r: [736, 360, 55, 120], accion: 'Revisar la mesada', texto: 'Platos, café... las llaves no.', mueble: 'n1-mesada' },
+  { r: [575, 440, 40, 40], accion: 'Mirar la maceta', texto: 'Debajo de la maceta hay algo escondido.', carta: 2, mueble: 'n1-maceta' },
   { r: [445, 488, 70, 14], accion: 'Salir a la calle', puerta: true },
   { r: [600, 40, 210, 200] }, // baño
 ];
@@ -32,6 +32,7 @@ export class Nivel1 extends Phaser.Scene {
   private sombra!: Phaser.GameObjects.Ellipse;
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
   private marca!: Phaser.GameObjects.Graphics;
+  private borde?: Phaser.GameObjects.Image;
   private aviso!: Phaser.GameObjects.Container;
   private caja!: Phaser.GameObjects.Container;
   private frase!: Phaser.GameObjects.Text;
@@ -47,7 +48,7 @@ export class Nivel1 extends Phaser.Scene {
   constructor() { super('Nivel1'); }
 
   create() {
-    this.llaves = false; this.enElCelular = true; this.recoge = 0; this.cosa = undefined; this.tocarCarta = undefined; this.ayudaPendiente = false; this.dir = 'down';
+    this.llaves = false; this.enElCelular = true; this.recoge = 0; this.cosa = undefined; this.tocarCarta = undefined; this.borde = undefined; this.ayudaPendiente = false; this.dir = 'down';
     guardar({ ...cargar(), nivel: 1 });
     dibujarCasa(this);
     for (const [anim, n] of [['idle', 2], ['walk', 4], ['pick', 4]] as const)
@@ -73,7 +74,7 @@ export class Nivel1 extends Phaser.Scene {
     const objetivo = this.children.list.slice(desde) as unknown as Phaser.GameObjects.Components.Visible[];
     objetivo.forEach((o) => o.setVisible(false));
     this.cameras.main.fadeIn(600, 18, 10, 36);
-    presentar(this, 'Capitulo 1', 'La búsqueda');
+    presentar(this, 'Capítulo 1', 'La búsqueda');
 
     // cuadro de diálogo con retrato
     const fondo = panel(this.add.graphics(), 20, 372, 920, 154);
@@ -121,10 +122,14 @@ export class Nivel1 extends Phaser.Scene {
   private avisar(cosa?: Cosa) {
     this.cosa = cosa;
     this.marca.clear();
+    this.borde?.destroy();
     this.aviso.removeAll(true).setVisible(!!cosa);
     if (!cosa) return;
     const [x, y, w, h] = cosa.r;
-    this.marca.lineStyle(3, 0xffe38a).strokeRoundedRect(x - 4, y - 4, w + 8, h + 8, 6);
+    if (cosa.mueble) {
+      const m = this.children.list.find((o) => (o as Phaser.GameObjects.Image).texture?.key === cosa.mueble) as Phaser.GameObjects.Image;
+      this.borde = this.add.image(m.x - 4, m.y - 4, contorno(this, cosa.mueble)).setOrigin(0).setDepth(6);
+    } else this.marca.lineStyle(3, 0xffe38a).strokeRoundedRect(x, y - 18, w, h + 22, 4); // la puerta, con su felpudo
     const t = this.add.text(42, 9, cosa.accion!, letra(15, '#ffffff', true));
     const ancho = t.width + 56;
     const g = panel(this.add.graphics(), 0, 0, ancho, 36);

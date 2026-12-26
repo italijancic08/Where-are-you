@@ -5,6 +5,7 @@ import { fondoMenu } from '../ui/fondoMenu';
 import { audio, tecla } from '../audio/sonidos';
 import { cancionFinal } from '../audio/cancion';
 import { musica } from '../audio/musica';
+import { irA } from '../ui/transicion';
 import { mostrarCarta } from '../ui/carta';
 import { CARTAS } from '../dialogs/cartas';
 import { cara, letra, Quien } from '../ui/tema';
@@ -15,11 +16,11 @@ const NIVELES = [
   { nombre: 'La sorpresa', escena: 'Nivel3' },
   { nombre: 'Camino al Hotel Aurora', escena: 'Nivel4Viaje' },
 ];
-const GENTE: [Quien, string, string][] = [
-  ['zoe', 'Zoe', ''],
-  ['val', 'Valen', ''],
-  ['cano', 'Cano', ''],
-  ['mozo', 'Mozo', ''],
+const GENTE: [Quien, string][] = [
+  ['zoe', 'Zoe'],
+  ['val', 'Valen'],
+  ['cano', 'Cano'],
+  ['mozo', 'Mozo'],
 ];
 type Opcion = { texto: string; detalle?: string; icono?: string; accion?: () => void };
 
@@ -31,6 +32,7 @@ export class Menu extends Phaser.Scene {
   private vista = 'inicio';
   private carta?: () => void;
   private cancion!: ReturnType<typeof musica>;
+  private saliendo = false;
 
   constructor() { super('Menu'); }
 
@@ -40,6 +42,8 @@ export class Menu extends Phaser.Scene {
     this.carta = undefined;
     this.piezas = [];
     this.pintar = fondoMenu(this);
+    this.saliendo = false;
+    this.cameras.main.fadeIn(900, 18, 10, 36);
 
     // título
     const titulo = this.add.text(42, 28, 'WHERE ARE YOU?', {
@@ -49,6 +53,7 @@ export class Menu extends Phaser.Scene {
 
     const teclado = this.input.keyboard!;
     teclado.on('keydown', (e: KeyboardEvent) => {
+      if (this.saliendo) return;
       if (this.carta) { if (['e', 'E', 'Enter', ' '].includes(e.key) && !e.repeat) this.carta(); return; }
       if (['ArrowDown', 's', 'S', 'ArrowRight'].includes(e.key)) this.elegir(this.elegido + 1);
       else if (['ArrowUp', 'w', 'W', 'ArrowLeft'].includes(e.key)) this.elegir(this.elegido - 1);
@@ -86,14 +91,15 @@ export class Menu extends Phaser.Scene {
     this.piezas.push(g, icono, texto);
     if (o.detalle) this.piezas.push(this.add.text(texto.x, y + h / 2 + 13, o.detalle, letra(13, '#e8c8ff')).setOrigin(0, 0.5));
     const zona = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: !!o.accion })
-      .on('pointerover', () => this.elegir(i)).on('pointerup', () => { if (!this.carta) o.accion?.(); });
+      .on('pointerover', () => this.elegir(i)).on('pointerup', () => { if (!this.carta && !this.saliendo) o.accion?.(); });
     this.piezas.push(zona);
     this.botones.push({ marcar, accion: o.accion });
   }
 
   private jugar(escena: string) {
+    this.saliendo = true;
     this.scale.startFullscreen();
-    this.scene.start(escena);
+    irA(this, escena, 1800); // la pantalla y la música se apagan de a poco
   }
 
   private nueva() {
@@ -113,9 +119,9 @@ export class Menu extends Phaser.Scene {
     if (vista === 'inicio') {
       const actual = NIVELES[p.nivel - 1];
       opciones = [
-        ...(actual ? [{ texto: 'CONTINUAR', icono: '▶', detalle: `Nivel ${p.nivel} · ${actual.nombre}`, accion: () => this.jugar(actual.escena) }] : []),
+        ...(actual ? [{ texto: 'CONTINUAR', icono: '▶', detalle: `Capítulo ${p.nivel} · ${actual.nombre}`, accion: () => this.jugar(actual.escena) }] : []),
         { texto: 'NUEVA PARTIDA', icono: '✨', accion: () => (maximo > 1 || p.cartas.length ? this.mostrar('nueva') : this.nueva()) },
-        { texto: 'SELECCIÓN DE NIVELES', icono: '🗺️', accion: () => this.mostrar('niveles') },
+        { texto: 'SELECCIÓN DE CAPÍTULOS', icono: '🗺️', accion: () => this.mostrar('niveles') },
         { texto: `CARTAS DE AMOR   ${p.cartas.length}/4`, icono: '💌', accion: () => this.mostrar('cartas') },
         { texto: 'PERSONAJES', icono: '👥', accion: () => this.mostrar('personajes') },
         { texto: 'CONFIGURACIÓN', icono: '⚙️', accion: () => this.mostrar('ajustes') },
@@ -124,8 +130,8 @@ export class Menu extends Phaser.Scene {
     } else if (vista === 'nueva') {
       opciones = [{ texto: 'Sí, empezar de cero', detalle: 'Se borran el progreso y las cartas', icono: '✨', accion: () => this.nueva() }, volver];
     } else if (vista === 'niveles') {
-      // en modo desarrollo (npm run dev) están todos abiertos para poder probar
-      const libres = (import.meta as any).env.DEV ? 4 : Math.max(1, maximo);
+      // solo se pueden elegir los capítulos a los que ya se llegó jugando
+      const libres = Math.max(1, maximo);
       opciones = [...NIVELES.map((n, i): Opcion => i < libres
         ? { texto: n.nombre, icono: String(i + 1), accion: () => this.jugar(i ? n.escena : 'Intro') }
         : { texto: 'Bloqueado', icono: '🔒' }), volver];
@@ -137,13 +143,13 @@ export class Menu extends Phaser.Scene {
         : { texto: 'Sin encontrar', icono: '🔒' }), volver];
     } else if (vista === 'personajes') {
       opciones = [volver];
-      GENTE.forEach(([quien, nombre, frase], i) => {
-        const y = 140 + i * 82;
+      // cuadrícula de 2 x 2: retrato y nombre
+      GENTE.forEach(([quien, nombre], i) => {
+        const lado = 180, x = 470 + (i % 2) * (lado + 16), y = 130 + Math.floor(i / 2) * (lado + 16);
         this.piezas.push(
-          this.add.rectangle(410, y, 500, 74, 0x1d0c3d, 0.92).setOrigin(0).setStrokeStyle(2, 0x8b3fd0),
-          this.add.image(452, y + 73, cara(this, quien)).setOrigin(0.5, 1),
-          this.add.text(505, y + 14, nombre, letra(20, '#ff8fe0', true)),
-          this.add.text(505, y + 44, frase, letra(15)),
+          this.add.rectangle(x, y, lado, lado, 0x1d0c3d, 0.92).setOrigin(0).setStrokeStyle(2, 0x8b3fd0),
+          this.add.image(x + lado / 2, y + 146, cara(this, quien)).setOrigin(0.5, 1).setScale(2),
+          this.add.text(x + lado / 2, y + 163, nombre, letra(20, '#ff8fe0', true)).setOrigin(0.5),
         );
       });
     } else {

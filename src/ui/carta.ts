@@ -35,10 +35,13 @@ export function mostrarCarta(s: Phaser.Scene, n: number, texto: string, donde: s
     .fillStyle(0xfff6e6).fillRect(-230, -200, 460, 400)
     .lineStyle(2, 0xe58aa8).strokeRect(-218, -188, 436, 376);
   for (let y = -90; y <= 110; y += 40) papel.lineStyle(1, 0xd9c3d6).lineBetween(-190, y, 190, y);
+  const cuerpoCarta = s.add.text(0, 0, texto, { ...tinta(22), align: 'center', lineSpacing: 10, wordWrap: { width: 390 } }).setOrigin(0.5);
+  // las cartas largas usan letra un poco más chica para entrar en la hoja
+  for (let t = 21; cuerpoCarta.height > 250 && t >= 14; t--) cuerpoCarta.setFontSize(t).setLineSpacing(6);
   const hoja = fijar(s.add.container(ANCHO / 2, ALTO / 2 + 6, [
     papel,
     s.add.text(-190, -160, 'Para Zoe,', tinta(26, '#c4264a')),
-    s.add.text(0, 10, texto, { ...tinta(22), align: 'center', lineSpacing: 12, wordWrap: { width: 370 } }).setOrigin(0.5),
+    cuerpoCarta,
     s.add.text(190, 150, 'Con amor, Valen ♥', tinta(20, '#c4264a')).setOrigin(1, 0.5),
     s.add.text(-190, 150, `${n} de 4`, letra(13, '#9a7a94')).setOrigin(0, 0.5),
   ]), 2).setVisible(false);

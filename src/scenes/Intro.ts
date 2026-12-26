@@ -8,6 +8,7 @@ import { letra, ROSA } from '../ui/tema';
 export class Intro extends Phaser.Scene {
   constructor() { super('Intro'); }
   create() {
+    this.cameras.main.fadeIn(1200, 18, 10, 36);
     this.add.graphics().fillGradientStyle(0x120a24, 0x120a24, 0x46286e, 0x46286e).fillRect(0, 0, ANCHO, ALTO);
     for (let i = 0; i < 60; i++) {
       const estrella = this.add.rectangle((i * 163) % ANCHO, (i * 71) % ALTO, 2, 2, 0xfff1e6, 0.6);

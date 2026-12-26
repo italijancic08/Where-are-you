@@ -9,6 +9,7 @@ import { crearInterfaz, Zona } from '../ui/dialogo';
 import { crearCelular } from '../ui/celular';
 import { letra } from '../ui/tema';
 import { irA, presentar } from '../ui/transicion';
+import { dibujarLobby, dibujarMostrador, dibujarPasillo, globo } from '../ui/hotel';
 
 type Cosa = { r: Zona; accion: string; usar: () => void };
 
@@ -79,37 +80,14 @@ export class Nivel4Hotel extends Phaser.Scene {
     if (!this.textures.exists(k)) this.textures.addCanvas(k, sprite(quien, d, anim, i))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 
-  // pared, zócalo y piso en damero, con pétalos marcando el camino
-  private cuarto(pared: number, claro: number, oscuro: number, petalos: [number, number][]) {
-    const g = this.add.graphics().setDepth(0);
-    g.fillStyle(pared).fillRect(0, 0, ANCHO, 270);
-    for (let x = 0; x < ANCHO; x += 40) g.fillStyle(0xffffff, 0.05).fillRect(x, 0, 18, 250);
-    g.fillStyle(0xffe08a).fillRect(0, 250, ANCHO, 6).fillStyle(0x2a1c38).fillRect(0, 256, ANCHO, 14);
-    for (let y = 270; y < ALTO; y += 45) for (let x = 0; x < ANCHO; x += 60)
-      g.fillStyle(((x / 60 + (y - 270) / 45) % 2) ? oscuro : claro).fillRect(x, y, 60, 45);
-    petalos.forEach(([x, y], i) => {
-      for (let j = 0; j < 4; j++) g.fillStyle(j % 2 ? 0xff5fa2 : 0xd8283c).fillEllipse(x + ((i + j) * 17) % 34 - 17, y + (j * 11) % 22 - 11, 9, 6);
-    });
-    return g;
-  }
-
   private lobby() {
-    const g = this.cuarto(0x7a3b6a, 0xe9d9c4, 0xc9a98c, [[520, 450], [590, 410], [660, 375], [730, 345], [800, 315]]);
-    // recepción
+    dibujarLobby(this);
     this.add.image(230, 290, 'mozo-idle-down-0').setOrigin(0.5, 0.96).setScale(2.4);
-    this.add.graphics().fillStyle(0x6b3a3c).fillRect(130, 250, 200, 76).fillStyle(0xffe08a).fillRect(130, 250, 200, 8);
-    this.add.text(230, 292, 'RECEPCIÓN', letra(15, '#ffe9a0', true)).setOrigin(0.5);
-    // ascensor
-    g.fillStyle(0x8d929a).fillRect(420, 110, 120, 160).fillStyle(0x3a3742).fillRect(478, 110, 4, 160);
-    this.add.text(480, 180, 'FUERA DE\nSERVICIO', { ...letra(13, '#1b1230', true), align: 'center', backgroundColor: '#fff1e6', padding: { x: 5, y: 4 } }).setOrigin(0.5);
-    // escalera
-    for (let i = 0; i < 7; i++) g.fillStyle(i % 2 ? 0x8c4a5c : 0xa85a6c).fillRect(770 + i * 8, 250 - i * 22, 160 - i * 16, 22);
-    this.add.text(850, 225, '▲ TERRAZA', letra(16, '#ffe38a', true)).setOrigin(0.5);
-    // sillón y planta
-    g.fillStyle(0x2fa7a0).fillRoundedRect(40, 420, 150, 60, 14).fillStyle(0x24807a).fillRoundedRect(40, 400, 150, 30, 12);
-    g.fillStyle(0x8c4a2c).fillRect(640, 236, 34, 34).fillStyle(0x327048).fillCircle(657, 214, 30).fillStyle(0x4a9156).fillCircle(647, 204, 18);
-    this.add.text(ANCHO / 2, 50, 'HOTEL AURORA', letra(30, '#ff8fc8', true)).setOrigin(0.5);
-
+    dibujarMostrador(this);
+    this.add.text(230, 292, 'RECEPCIÓN', letra(14, '#ffe9a0', true)).setOrigin(0.5);
+    this.add.text(480, 180, 'FUERA DE\nSERVICIO', { ...letra(13, '#1b1230', true), align: 'center', backgroundColor: '#fff1e6', padding: { x: 5, y: 4 } }).setOrigin(0.5).setAngle(-5);
+    this.add.text(854, 122, '▲ TERRAZA', letra(14, '#ffe38a', true)).setOrigin(0.5).setStroke('#3a1a2a', 4);
+    this.add.text(525, 40, 'HOTEL AURORA', letra(27, '#fff1fb', true)).setOrigin(0.5).setStroke('#c22ac0', 5).setShadow(0, 0, '#ff4fd0', 14, true, true);
     this.cosas = [
       { r: [130, 280, 200, 50], accion: 'Hablar con el conserje', usar: () => this.ui.decir(this.hablado ? TXT.CONSERJE_OTRA : TXT.CONSERJE, () => {
         if (!this.hablado) { this.hablado = true; notificacion(); this.ui.objetivo('Subí por la escalera'); }
@@ -126,20 +104,11 @@ export class Nivel4Hotel extends Phaser.Scene {
   }
 
   private pasillo() {
-    const g = this.cuarto(0x3c2a6a, 0x8c2f4a, 0x7a2842, [[220, 430], [330, 415], [450, 390], [570, 360], [690, 330], [780, 305]]);
-    const puerta = (x: number, nombre: string, color: number) => {
-      g.fillStyle(0xffe08a).fillRect(x - 6, 94, 112, 176).fillStyle(color).fillRect(x, 100, 100, 170);
-      g.fillStyle(0xffe9a0).fillCircle(x + 82, 190, 6);
-      this.add.text(x + 50, 124, nombre, letra(18, '#fff1e6', true)).setOrigin(0.5);
-    };
-    puerta(170, '101', 0x5c3440);
-    puerta(450, '102', 0x5c3440);
-    puerta(750, 'TERRAZA', 0x2fa7a0);
+    dibujarPasillo(this);
+    for (const [x, nombre] of [[220, '101'], [500, '102'], [800, 'TERRAZA']] as const)
+      this.add.text(x, 118, nombre, letra(16, '#3a1a2a', true)).setOrigin(0.5).setBackgroundColor('#f4cf7a').setPadding(7, 3);
     // globos de corazón en la puerta correcta
-    for (const [x, y] of [[730, 120], [875, 105], [890, 165]]) {
-      g.lineStyle(2, 0xfff1e6, 0.7).lineBetween(x, y, 800, 250);
-      this.add.text(x, y, '♥', letra(46, '#ff4f8b', true)).setOrigin(0.5);
-    }
+    [[730, 130], [872, 112], [890, 175]].forEach(([x, y], i) => globo(this, x, y, i));
     this.cosas = [
       { r: [180, 270, 80, 20], accion: 'Escuchar en la 101', usar: () => this.ui.decir(TXT.PUERTA_101) },
       { r: [460, 270, 80, 20], accion: 'Mirar la 102', usar: () => this.ui.decir(TXT.PUERTA_102) },
